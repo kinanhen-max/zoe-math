@@ -1,0 +1,114 @@
+/* Shared layout for the existing game screens. Each world keeps its own art. */
+.app-shell { --ink:#192b3d; --paper:#fffcf4; --accent:#225a73; --tint:#e7f2f6; color:var(--ink); background:#eaf2ed; }
+.app-main { background: radial-gradient(ellipse at top, #fdf9ee, #e4eeea); }
+.app-shell [data-world="wave"], .app-shell [data-world="surf"] { --accent:#155d66; --tint:#d8f1ec; }
+.app-shell [data-world="forest"], .app-shell [data-world="camp"], .app-shell [data-world="pets"] { --accent:#38603e; --tint:#e4efda; }
+.app-shell [data-world="skate"], .app-shell [data-world="ramp"], .app-shell [data-world="station"] { --accent:#4e4b8b; --tint:#e8e6f8; }
+.app-shell [data-world="dance"], .app-shell [data-world="party"], .app-shell [data-world="castle"] { --accent:#783e68; --tint:#f7e4f1; }
+.app-shell [data-world="bakery"], .app-shell [data-world="market"], .app-shell [data-world="lookout"] { --accent:#8b4b28; --tint:#faead5; }
+.app-shell .screen:not(.play), .app-shell .lesson-play { width:min(100%, 960px)!important; margin-inline:auto; }
+.app-shell .btn, .app-shell .pad-key { border:1px solid #243e493b; border-radius:14px; box-shadow:0 2px 0 #243e4929; }
+.app-shell :is(.start,.primary,.pad-go,.btn-coral) { background:var(--accent); color:#fff; }
+.app-shell :is(.btn,.pad-key,.atlas-tile,.pick-card):focus-visible { outline:3px solid #a44629; outline-offset:2px; }
+.app-shell .atlas-tile { border:1px solid #243e4930; border-radius:16px; }
+.app-shell .atlas-tile.is-next { outline:2px solid var(--accent); }
+.app-shell .atlas-tile.is-locked { opacity:.78; }
+.app-shell .atlas-tile.is-locked .atlas-thumb { filter:saturate(.67); }
+.app-shell .screen[data-screen="map"] :is(.prompt,.featured-strip) { background:var(--paper); border:1px solid #243e4924; border-radius:16px; }
+.app-shell .screen[data-screen="map"] .map-scroll { padding:4px; }
+.app-shell .play.screen[data-screen="play"] {
+  width:min(100%, 760px)!important;
+  max-height:780px;
+  margin:auto;
+  padding:clamp(8px, 2vw, 20px);
+  gap:8px;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto minmax(106px,1fr) auto!important;
+  grid-template-areas:"head" "prompt" "stage" "act"!important;
+  background:var(--paper);
+  border-radius:22px;
+  box-shadow:0 12px 50px #2038491c;
+}
+.app-shell .play.screen > .play-head { background:transparent; border-bottom:1px solid #243e4924; border-radius:0; padding-inline:0; }
+.app-shell .play.screen .play-title { font-size:clamp(15px,3vw,21px); }
+.app-shell .play.screen .back-map { background:#fff; color:var(--ink); font-size:14px; min-height:44px; height:44px; }
+.app-shell .play.screen > .prompt-slot { background:transparent; padding:4px 6px; min-height:0; text-align:center; }
+.app-shell .play.screen .prompt-line { font-size:clamp(19px,3vw,28px); line-height:1.3; margin:0; }
+.app-shell .play.screen > .stage { border-radius:16px; background:var(--tint); }
+.app-shell .play.screen .stage-panel {
+  background:linear-gradient(#fffcf4d9,#fffcf4b8),var(--scene) center / cover no-repeat;
+  box-shadow:none;
+}
+.app-shell .play.screen.cube-count .stage-panel { background:linear-gradient(#fffcf4b8,#fffcf4a6),var(--scene) center / cover no-repeat!important; }
+.app-shell .play.screen .stage-objects { padding:4px 8px; }
+.app-shell .play.screen:not(.cube-count) .mini-rider { opacity:.9; pointer-events:none; }
+.app-shell .play.screen > .dock { width:100%; align-content:stretch; justify-content:end; padding:0; gap:6px; overflow:visible; }
+.app-shell .play.screen .choice-grid { width:100%; grid-template-columns:repeat(auto-fit,minmax(min(100%, 130px),1fr)); gap:6px; }
+.app-shell .play.screen .choice-grid > .btn { min-height:48px; white-space:normal; font-size:clamp(16px,3vw,22px); }
+.app-shell .play.screen :is(.pad,.pad-readout,.pad-keys) { width:100%; max-width:520px; margin-inline:auto; }
+.app-shell .play.screen .pad-keys { grid-template-rows:repeat(2,minmax(44px,48px)); }
+.app-shell .play.screen .pad-key { min-height:44px; }
+.app-shell .play.screen .progress-dots i.now { background:var(--accent); }
+.app-shell .play.screen .progress-dots i.on { background:#80c9ac; }
+@media (max-width:550px) {
+  .app-shell .play.screen[data-screen="play"] { border-radius:0; }
+  .app-shell .play.screen .choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .app-shell .play.screen.cube-count :is(.ice-cube,.ice-photo) { width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;flex-basis:44px!important; }
+  .app-shell .play.screen.cube-count .count-row { gap:4px; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  .app-shell .play.screen[data-screen="play"] { width:100%!important; grid-template-columns:minmax(0,1fr) minmax(255px,40%)!important; grid-template-rows:auto auto minmax(0,1fr)!important; grid-template-areas:"head head" "prompt prompt" "stage act"!important; }
+  .app-shell .play.screen > .dock { align-content:start; justify-content:start; overflow:auto; }
+  .app-shell .play.screen .prompt-line { font-size:18px; }
+}
+.app-shell :is(.snow,.confetti) { pointer-events:none; }
+@media(prefers-reduced-motion:reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
+}
+
+/* The atlas follows one reading order at every viewport width. */
+.app-shell .atlas-grid {
+  position:relative;
+  grid-template-columns:minmax(0,1fr);
+  gap:18px;
+  max-width:730px;
+  margin-inline:auto;
+  padding:8px 25px;
+}
+.app-shell .atlas-grid::before {
+  content:"";
+  position:absolute;
+  inset-block:20px;
+  inset-inline-start:11px;
+  border-inline-start:2px dashed #6b887e;
+}
+.app-shell .atlas-tile {
+  position:relative;
+  overflow:visible;
+  display:grid;
+  grid-template-columns:125px minmax(0,1fr);
+  align-items:center;
+  min-height:86px;
+  text-align:start;
+}
+.app-shell .atlas-tile::before {
+  content:"";
+  position:absolute;
+  inset-inline-start:-22px;
+  inset-block-start:calc(50% - 6px);
+  width:12px;
+  height:12px;
+  border:2px solid #6b887e;
+  border-radius:50%;
+  background:#fdf9ee;
+}
+.app-shell .atlas-tile.is-next::before { background:var(--accent); }
+.app-shell .atlas-thumb { border-start-start-radius:15px; border-end-start-radius:15px; }
+.app-shell .atlas-name { padding-inline:14px; }
+.app-shell .atlas-tile.is-next .atlas-name::after {
+  content:"השלב הבא";
+  display:block;
+  font-size:13px;
+  color:var(--accent);
+  margin-top:4px;
+}
