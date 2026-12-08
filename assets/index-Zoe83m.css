@@ -251,3 +251,13 @@
 .prompt-line mark.key-sent{background:#ffe08a;color:#17324d;border-radius:8px;padding:0 .15em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .prompt-line .hint-line{display:block;margin-top:.35em;font-size:.62em;line-height:1.35;font-weight:800;color:#17324d}
 .story-read{display:inline}
+
+/* v83 item 1: snow drill with the sum — sum on its own row at the top, blocks in the middle, smash button in its own row at the bottom */
+.snow-exercise .stage-fit-raw:has(> .equation) { display: grid !important; grid-template-rows: auto minmax(0, 1fr) !important; align-content: stretch !important; justify-items: center !important; row-gap: 6px !important; }
+.snow-exercise .stage-fit-raw:has(> .equation) > .equation { position: relative !important; z-index: 2 !important; margin: 0 !important; }
+.snow-exercise .stage-fit-raw:has(> .equation) > .ice.base-ten { display: grid !important; grid-template-rows: minmax(0, 1fr) auto auto !important; grid-template-columns: minmax(0, 1fr) !important; align-content: stretch !important; justify-items: center !important; align-items: center !important; height: 100% !important; min-height: 0 !important; width: 100% !important; row-gap: 4px !important; }
+.snow-exercise .stage-fit-raw:has(> .equation) > .ice.base-ten > .piece-row:not(.ones) { grid-row: 1 !important; align-self: center !important; }
+.snow-exercise .stage-fit-raw:has(> .equation) > .ice.base-ten > .piece-row.ones { grid-row: 2 !important; }
+.snow-exercise .stage-fit-raw:has(> .equation) > .ice.base-ten > .smash-row { grid-row: 3 !important; order: 0 !important; margin: 0 !important; }
+.snow-exercise .stage-fit-raw:has(> .equation) .piece-row.ones:has(> .empty-ones) { width: auto !important; height: auto !important; max-width: none !important; }
+.snow-exercise .stage-fit-raw:has(> .equation) .empty-ones { width: auto !important; height: auto !important; white-space: nowrap !important; }
