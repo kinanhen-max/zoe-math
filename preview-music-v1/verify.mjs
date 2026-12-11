@@ -109,7 +109,15 @@ for (const id of ["4.2", "4.3", "4.5", "4.7", "4.9"]) {
 for (const id of ["4.1", "4.4", "4.8"]) {
   const question = ALL.find((item) => item.id === id);
   if (!question.scaleGuide || question.scaleGuide.join(",") !== "T,T,S,T") fail(`${id} scale guide missing`);
+  const shown = tableRow(question).shown;
+  const masked = question.scaleGuide.map((step, index) => (index === question.guideFocus ? "?" : step)).join(" ");
+  if (!shown.includes(`guide ${masked}`)) fail(`${id} guide still shows the answer: ${shown}`);
+  if (question.guideFocus != null && question.scaleGuide[question.guideFocus] && shown.includes(`guide ${question.scaleGuide.join(" ")}`)) {
+    fail(`${id} unmasked guide`);
+  }
 }
+const mid = ALL.find((item) => item.id === "4.10");
+if (!mid.arcs.some((arc) => arc.from === 4 && arc.to === 5 && arc.semitones === 1)) fail("4.10 is missing the E to F arc");
 for (const id of ["1.3", "1.4"]) {
   const question = ALL.find((item) => item.id === id);
   if (Math.abs(question.math.total) !== 1) fail(`${id} should be one semitone`);

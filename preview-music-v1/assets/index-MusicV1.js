@@ -17,7 +17,7 @@ const player = readPlayer(localStorage);
 const audio = createAudio();
 audio.setMuted(false);
 
-const app = document.querySelector("#app");
+const app = document.querySelector("#music-root");
 let save = loadSave(localStorage, player);
 audio.setMuted(save.mute === true);
 
@@ -147,22 +147,24 @@ function keyboardHtml() {
   const seen = view();
   const chips = (seen.chips || []).map((chip) => `<span class="pill ${pillKind(chip)}">${esc(chip)}</span>`).join("");
   const guide = (seen.scaleGuide || []).map((step, stepIndex) => {
-    const label = step === "S" ? HALF : TONE;
-    const focus = stepIndex === seen.guideFocus ? " is-focus" : "";
-    return `<span class="pill ${step === "S" ? "half" : "tone"}${focus}">${label}</span>`;
+    const hidden = stepIndex === seen.guideFocus;
+    const label = hidden ? UNKNOWN : step === "S" ? HALF : TONE;
+    const kind = hidden ? "missing" : step === "S" ? "half" : "tone";
+    return `<span class="pill ${kind}" data-guide="${hidden ? "?" : step}">${label}</span>`;
   }).join("");
+  const labels = (seen.arcs || []).map((arc) => `<span class="pill ${pillKind(arc.label)}">${esc(arc.label)}</span>`).join("");
   const down = seen.chipDir === "down" ? " is-down" : "";
+  const dot = phase === "hop" ? `<span class="hop-dot" data-testid="hop-dot"></span>` : "";
   return `
     <div class="kb-assembly" dir="ltr">
       ${chips ? `<div class="chips${down}" data-testid="chips">${chips}</div>` : ""}
       ${guide ? `<div class="guide" data-testid="scale-guide">${guide}</div>` : ""}
+      ${labels ? `<div class="arc-labels" data-testid="arc-labels">${labels}</div>` : ""}
       <div class="piano-bezel">
         <div class="lane-wrap">
           <svg class="music-arcs" data-testid="arcs" aria-hidden="true"></svg>
-          <div class="pills"></div>
-          <img class="hopper" alt="" src="${characterSrc()}" />
         </div>
-        <div class="piano-kb" data-testid="piano">${whites}<div class="black-layer">${blacks}</div></div>
+        <div class="piano-kb" data-testid="piano">${whites}<div class="black-layer">${blacks}</div>${dot}</div>
       </div>
     </div>`;
 }
@@ -185,13 +187,17 @@ function headHtml(count) {
     </header>`;
 }
 
-function stageTop(extra) {
+function stageChrome(notes, showHint) {
+  const hintBtn = showHint
+    ? `<button type="button" class="hint-btn" data-action="hint" data-testid="hint-btn" aria-label="${esc(UI.first_hint)}">?</button>`
+    : "";
   return `
-    <div class="stage-top">
-      <img class="char" alt="" src="${characterSrc()}" />
-      ${extra || ""}
+    <img class="char" alt="" src="${characterSrc()}" />
+    ${toastHtml()}
+    ${notes ? `<div class="stage-notes">${notes}</div>` : ""}
+    <div class="stage-actions">
       <button type="button" class="replay" data-action="replay" data-testid="replay">🔊 ${esc(UI.replay_button)}</button>
-      <button type="button" class="hint-btn" data-action="hint" data-testid="hint-btn" aria-label="${esc(UI.first_hint)}">?</button>
+      ${hintBtn}
     </div>`;
 }
 
@@ -229,8 +235,7 @@ function render() {
       ${headHtml(`<bdi dir="ltr">${lesson + 1}/3</bdi>`)}
       <div class="prompt-row"><p class="prompt" data-testid="lesson-text">${esc(line.text)}</p></div>
       <section class="stage" data-testid="stage">
-        ${toastHtml()}
-        ${stageTop("")}
+        ${stageChrome("", false)}
         ${keyboardHtml()}
       </section>
       <section class="act"><button type="button" class="go" data-action="continue" data-testid="continue">${esc(line.cta)}</button></section>`;
@@ -246,7 +251,7 @@ function render() {
       ? `<h2>${esc(UI.world_end.title)}</h2><p>${esc(reward)}</p><p>${esc(UI.world_end.body)}</p><p>${esc(UI.world_end.treasure_line)}</p>`
       : `<h2>${esc(card.title)}</h2><p>${esc(card.body)}</p>`;
     const actions = screen === "world-end"
-      ? `<button type="button" class="go" data-action="map" data-testid="map-btn">${esc(UI.world_end.button)}</button>`
+      ? `<button type="button" class="replay" data-action="replay" data-testid="replay">🔊 ${esc(UI.replay_button)}</button><button type="button" class="go" data-action="map" data-testid="map-btn">${esc(UI.world_end.button)}</button>`
       : `<div class="end-actions"><button type="button" class="go" data-action="next" data-testid="next-level">${esc(UI.level_end_next_button)}</button><button type="button" class="text-btn" data-action="map" data-testid="map-btn">${esc(UI.level_end_map_button)}</button></div>`;
     app.innerHTML = `
       ${headHtml("")}
@@ -265,13 +270,13 @@ function render() {
   const count = `${index + 1}/10`;
   const setup = current.setup ? `<p class="setup" data-testid="setup">${esc(current.setup)}</p>` : "";
   const hintLine = hint ? `<p class="hint-line" data-testid="hint">${esc(hint)}</p>` : "";
-  const hopLine = hopText ? `<p class="hop-line" data-testid="hop-line">${esc(hopText)}</p>` : "";
+  const hopLine = phase === "hop" ? `<p class="hop-line" data-testid="hop-line">${esc(hopText)}</p>` : "";
   const badge = nowTry ? `<p class="now-try" data-testid="now-try">${esc(UI.now_you_try)}</p>` : "";
   const dock = phase === "praise"
     ? `<div class="zoe-praise" data-testid="praise" role="status"><div class="zp-stars" aria-hidden="true">⭐ 🎉 ⭐</div><b class="zp-word">${esc(praise)}</b><div class="zp-stars" aria-hidden="true">✨ ⭐ ✨</div></div>`
     : current.type === "choice"
       ? `<div class="choice-grid count-${current.choices.length}" data-testid="choices">${current.choices.map((choice) => choiceHtml(choice, missed.has(choice))).join("")}</div>`
-      : `<p class="tap-note">${esc(UI.free_play_label)}</p>`;
+      : "";
   app.innerHTML = `
     ${headHtml(`<bdi dir="ltr">${count}</bdi>`)}
     <div class="prompt-row">
@@ -279,8 +284,7 @@ function render() {
       <p class="prompt" data-testid="prompt">${esc(current.prompt)}</p>
     </div>
     <section class="stage" data-testid="stage">
-      ${toastHtml()}
-      ${stageTop(`${setup}${hintLine}${hopLine}`)}
+      ${stageChrome(`${setup}${hintLine}${hopLine}`, wrongs >= 1)}
       ${keyboardHtml()}
     </section>
     <section class="act">${dock}</section>`;
@@ -296,8 +300,7 @@ function pxVar(name) {
 function layoutArcs() {
   const kb = app.querySelector(".piano-kb");
   const svg = app.querySelector(".music-arcs");
-  const pills = app.querySelector(".pills");
-  if (!kb || !svg || !pills) return;
+  if (!kb || !svg) return;
   const width = kb.clientWidth;
   const height = svg.clientHeight || pxVar("--lane");
   if (width < 8) return;
@@ -307,7 +310,6 @@ function layoutArcs() {
   svg.setAttribute("height", String(height));
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg.replaceChildren();
-  pills.replaceChildren();
   const arcs = view().arcs || [];
   const centers = arcs.map((arc) => {
     const x1 = arc.from == null ? null : centerOf(arc.from, white);
@@ -374,22 +376,8 @@ function layoutArcs() {
     path.setAttribute("stroke-width", "2");
     svg.appendChild(path);
   }
-  arcs.forEach((arc, arcIndex) => {
-    const spot = centers[arcIndex];
-    if (spot.mid == null) return;
-    const close = arcIndex > 0 && centers[arcIndex - 1].mid != null && Math.abs(spot.mid - centers[arcIndex - 1].mid) < 64;
-    const upper = close && arcIndex % 2 === 1;
-    const pill = document.createElement("span");
-    pill.className = `arc-pill ${pillKind(arc.label)}`;
-    pill.textContent = arc.label;
-    pills.appendChild(pill);
-    const pillWidth = pill.offsetWidth || 64;
-    const left = Math.max(pillWidth / 2 + 4, Math.min(width - pillWidth / 2 - 4, spot.mid));
-    pill.style.left = `${left}px`;
-    pill.style.top = upper ? "4px" : `${Math.max(0, height - 30)}px`;
-  });
-  const hopper = app.querySelector(".hopper");
-  if (hopper && sounding != null) hopper.style.left = `${centerOf(sounding, white)}px`;
+  const dot = app.querySelector("[data-testid=hop-dot]");
+  if (dot && sounding != null) dot.style.left = `${centerOf(sounding, white)}px`;
 }
 
 function centerOf(index, white) {
@@ -440,6 +428,11 @@ async function maybeSilent() {
   sessionStorage.setItem("zoe-music-silent-note", "1");
   silentOn = true;
   if (!app.querySelector("[data-testid=mute-note]")) render();
+  window.setTimeout(() => {
+    if (!silentOn) return;
+    silentOn = false;
+    if (app.querySelector("[data-testid=mute-note]")) render();
+  }, FAST ? 40 : 4500);
 }
 
 function playCurrent() {
@@ -480,6 +473,7 @@ async function miss() {
     return;
   }
   phase = "hop";
+  hopText = "חֲצִי טוֹן";
   render();
   await runHops();
   if (screen !== "play") return;
@@ -499,20 +493,26 @@ async function runHops() {
     parts.push(n === 1 ? "חֲצִי טוֹן" : "עוֹד חֲצִי טוֹן");
     hopText = parts.join(", ");
     sounding = at;
-    const line = app.querySelector("[data-testid=hop-line]");
-    if (line) line.textContent = hopText;
+    showHop(hopText);
     paintKeys();
     audio.playNotes([noteRecord(at)], { gap: 0.2, dur: FAST ? 0.08 : 0.28, onNote: () => {} });
-    const hopper = app.querySelector(".hopper");
+    const dot = app.querySelector("[data-testid=hop-dot]");
     const kb = app.querySelector(".piano-kb");
-    if (hopper && kb) hopper.style.left = `${centerOf(at, kb.clientWidth / 8)}px`;
+    if (dot && kb) dot.style.left = `${centerOf(at, kb.clientWidth / 8)}px`;
     await wait(520);
   }
   hopText = explanation(steps);
-  const line = app.querySelector("[data-testid=hop-line]");
-  if (line) line.textContent = hopText;
-  await wait(700);
-  hopText = "";
+  showHop(hopText);
+  await new Promise((resolve) => window.setTimeout(resolve, FAST ? 180 : 900));
+}
+
+function showHop(text) {
+  let line = app.querySelector("[data-testid=hop-line]");
+  if (!line) {
+    render();
+    line = app.querySelector("[data-testid=hop-line]");
+  }
+  if (line) line.textContent = text;
 }
 
 function loadQuestion(question, retry) {
@@ -563,39 +563,43 @@ function finishLevel() {
   persist();
   screen = "world-end";
   const phrases = levelFourPhrases();
-  rewardArcs = [];
-  phrases.forEach((phrase) => {
-    for (let i = 0; i < phrase.length - 1; i += 1) {
-      const jump = phrase[i + 1].index - phrase[i].index;
-      rewardArcs.push({
-        from: phrase[i].index,
-        to: phrase[i + 1].index,
-        semitones: jump,
-        kind: arcKind(jump),
-        label: arcLabel(jump),
-        dir: Math.sign(jump) || 1,
-        stub: false,
-      });
-    }
-  });
+  rewardArcs = phraseArcs(phrases[0] || []);
   render();
   playReward(phrases);
 }
 
+function phraseArcs(phrase) {
+  const arcs = [];
+  for (let i = 0; i < phrase.length - 1; i += 1) {
+    const jump = phrase[i + 1].index - phrase[i].index;
+    arcs.push({
+      from: phrase[i].index,
+      to: phrase[i + 1].index,
+      semitones: jump,
+      kind: arcKind(jump),
+      label: arcLabel(jump),
+      dir: Math.sign(jump) || 1,
+      stub: false,
+    });
+  }
+  return arcs;
+}
+
 async function playReward(phrases) {
-  let order = 0;
   for (const phrase of phrases) {
+    if (screen !== "world-end") return;
+    rewardArcs = phraseArcs(phrase);
+    render();
     for (let i = 0; i < phrase.length; i += 1) {
       if (screen !== "world-end") return;
       sounding = phrase[i].index;
-      hotArc = i === 0 ? -1 : order;
-      if (i > 0) order += 1;
+      hotArc = i === 0 ? -1 : i - 1;
       paintKeys();
       layoutArcs();
       audio.playNotes([phrase[i]], { gap: 0.2, dur: FAST ? 0.08 : 0.42, onNote: () => {} });
       await wait(500);
     }
-    await wait(280);
+    await wait(200);
   }
   hotArc = -1;
 }
@@ -661,11 +665,8 @@ app.addEventListener("click", (event) => {
     return;
   }
   if (action === "open") openWorld();
-  else if (action === "back" || action === "map") {
-    audio.stop();
-    screen = "map";
-    render();
-  } else if (action === "mute") {
+  else if (action === "back" || action === "map") closeToMap();
+  else if (action === "mute") {
     save.mute = !save.mute;
     audio.setMuted(save.mute);
     persist();
@@ -703,13 +704,50 @@ document.addEventListener("pointerdown", () => {
   audio.unlock().then(() => maybeSilent());
 }, { once: false });
 
+function musicOpen() {
+  return !app.hidden;
+}
+
+function closeToMap() {
+  audio.stop();
+  screen = "idle";
+  app.hidden = true;
+  app.inert = false;
+  app.removeAttribute("inert");
+  const latest = loadSave(localStorage, readPlayer(localStorage));
+  const root = document.querySelector("#root");
+  if (root) root.inert = ORIENT.matches;
+  if (typeof window.__zoeApplySave === "function") {
+    window.__zoeApplySave((current) => ({
+      ...current,
+      stars: latest.stars,
+      mute: latest.mute === true,
+      worlds: { ...(current.worlds || {}), music: latest.worlds.music },
+    }));
+  } else location.reload();
+}
+
 function applyOrient() {
   const on = window.matchMedia("(orientation: landscape) and (max-height: 480px) and (max-width: 950px)").matches;
-  app.inert = on;
-  if (on) app.setAttribute("inert", "");
-  else app.removeAttribute("inert");
-  app.setAttribute("aria-hidden", on ? "true" : "false");
-  if (on) audio.stop();
+  const root = document.querySelector("#root");
+  if (on) {
+    app.inert = true;
+    app.setAttribute("inert", "");
+    app.setAttribute("aria-hidden", "true");
+    if (root) root.inert = true;
+    audio.stop();
+    return;
+  }
+  if (musicOpen()) {
+    app.inert = false;
+    app.removeAttribute("inert");
+    app.setAttribute("aria-hidden", "false");
+    if (root) root.inert = true;
+    return;
+  }
+  app.inert = false;
+  app.removeAttribute("inert");
+  if (root) root.inert = false;
 }
 ORIENT.addEventListener("change", applyOrient);
 window.addEventListener("resize", applyOrient);
@@ -722,11 +760,17 @@ if (player === "zoe" && !TEST) {
     save = mergeSaves(save, remote);
     audio.setMuted(save.mute === true);
     persist();
-    render();
   }).catch(() => {});
 }
 
-render();
+window.__openMusic = () => {
+  save = loadSave(localStorage, readPlayer(localStorage));
+  audio.setMuted(save.mute === true);
+  const root = document.querySelector("#root");
+  if (root) root.inert = true;
+  app.hidden = false;
+  openWorld();
+};
 
 window.__zoeMusic = {
   get state() {

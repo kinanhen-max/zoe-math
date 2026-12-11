@@ -8,7 +8,12 @@ import path from "path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const puppeteer = require("puppeteer-core");
+let puppeteer;
+try {
+  puppeteer = require("puppeteer-core");
+} catch {
+  puppeteer = require("/tmp/music-test/node_modules/puppeteer-core");
+}
 import { questionById } from "./assets/generator.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -32,7 +37,8 @@ function startServer() {
   };
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      const url = decodeURIComponent(req.url.split("?")[0]);
+      let url = decodeURIComponent(req.url.split("?")[0]);
+      if (url.startsWith("/zoe-math/")) url = url.slice("/zoe-math".length) || "/";
       let file = path.normalize(path.join(ROOT, url));
       if (!file.startsWith(ROOT)) {
         res.writeHead(403);
@@ -74,8 +80,8 @@ async function measure(page) {
         overflow.push(`${el.className} l${r.left.toFixed(0)} t${r.top.toFixed(0)} r${r.right.toFixed(0)} b${r.bottom.toFixed(0)}`);
       }
     }
-    const title = document.querySelector("[data-testid=title]");
-    const app = document.querySelector("#app");
+    const title = document.querySelector("#music-root [data-testid=title]");
+    const app = document.querySelector("#music-root");
     const assembly = document.querySelector(".kb-assembly");
     return {
       whiteW: whites.length ? Math.min(...whites.map((r) => r.width)) : 0,
@@ -112,16 +118,39 @@ async function answer(page) {
   }, { timeout: 8000 }, before);
 }
 
+const WORLDS = ["snow", "wave", "skate", "dance", "forest", "camp", "lookout", "surf", "party", "pets", "market", "station", "ramp", "castle", "bakery", "music"];
+
+async function reachMap(page) {
+  await page.waitForSelector("[data-testid=pick-guest], [data-testid=world-music]", { timeout: 15000 });
+  if (await page.$("[data-testid=pick-guest]")) {
+    await page.click("[data-testid=pick-guest]");
+    await page.waitForSelector("[data-testid=pick-penguin]");
+    await page.click("[data-testid=pick-penguin]");
+    await page.waitForSelector("[data-testid=ride-board]");
+    await page.click("[data-testid=ride-board]");
+  }
+  await page.waitForSelector("[data-testid=world-music]");
+  for (const id of WORLDS) {
+    if (!(await page.$(`[data-testid=world-${id}]`))) fail(`map is missing world-${id}`);
+  }
+}
+
 async function openPlay(page) {
-  await page.waitForSelector("[data-testid=world-card]");
-  await page.click("[data-testid=world-card]");
-  for (let step = 0; step < 3; step += 1) {
-    await page.waitForSelector("[data-testid=lesson-text]");
-    const text = await page.$eval("[data-testid=lesson-text]", (el) => el.textContent);
-    if (!text || text.length < 4) fail("empty lesson");
-    await page.click("[data-testid=continue]");
+  await reachMap(page);
+  await page.click("[data-testid=world-music]");
+  await page.waitForSelector("[data-testid=lesson-text], [data-testid=prompt]");
+  if (await page.$("[data-testid=lesson-text]")) {
+    const hints = await page.$$("[data-testid=hint-btn]");
+    if (hints.length) fail("hint button is visible on the intro");
+    for (let step = 0; step < 3; step += 1) {
+      await page.waitForSelector("[data-testid=lesson-text]");
+      const text = await page.$eval("[data-testid=lesson-text]", (el) => el.textContent);
+      if (!text || text.length < 4) fail("empty lesson");
+      await page.click("[data-testid=continue]");
+    }
   }
   await page.waitForSelector("[data-testid=prompt]");
+  if ((await page.$$("[data-testid=hint-btn]")).length) fail("hint button is visible before a mistake");
 }
 
 async function playThrough(page, label, sample) {
@@ -131,6 +160,51 @@ async function playThrough(page, label, sample) {
       await page.waitForSelector("[data-testid=prompt]", { timeout: 8000 });
       const prompts = await page.$$eval("[data-testid=prompt]", (nodes) => nodes.length);
       if (prompts !== 1) fail(`${label} level ${level} q ${q} has ${prompts} prompts`);
+      const qid = await page.evaluate(() => window.__zoeMusic.state.questionId);
+      const layout = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll(".arc-labels .pill, .guide .pill, .chips .pill")].map((el) => el.getBoundingClientRect());
+        let overlap = 0;
+        for (let i = 0; i < boxes.length; i += 1) {
+          for (let j = i + 1; j < boxes.length; j += 1) {
+            const a = boxes[i];
+            const b = boxes[j];
+            const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (w > 0 && h > 0) overlap = Math.max(overlap, Math.min(w, h));
+          }
+        }
+        const lane = document.querySelector(".music-arcs")?.getBoundingClientRect();
+        let onArc = 0;
+        if (lane) {
+          for (const box of [...document.querySelectorAll(".arc-labels .pill")].map((el) => el.getBoundingClientRect())) {
+            const w = Math.min(box.right, lane.right) - Math.max(box.left, lane.left);
+            const h = Math.min(box.bottom, lane.bottom) - Math.max(box.top, lane.top);
+            if (w > 0 && h > 0) onArc = Math.max(onArc, h);
+          }
+        }
+        const ones = [...document.querySelectorAll(".choice")].filter((el) => (el.textContent || "").trim() === "1").map((el) => el.getBoundingClientRect().width);
+        const guide = [...document.querySelectorAll("#music-root [data-guide='?']")].map((el) => el.textContent.trim());
+        return {
+          overlap, onArc, ones,
+          chars: document.querySelectorAll("#music-root .char").length,
+          hoppers: document.querySelectorAll("#music-root .hopper").length,
+          guide,
+        };
+      });
+      if (layout.overlap > 0) fail(`${label} ${qid} pill overlap ${layout.overlap.toFixed(1)}`);
+      if (layout.onArc > 1) fail(`${label} ${qid} arc covered by a pill`);
+      if (layout.chars !== 1 || layout.hoppers) fail(`${label} ${qid} character count ${layout.chars}/${layout.hoppers}`);
+      if (layout.guide.some((text) => text !== "❓")) fail(`${label} ${qid} scale guide gives away ${layout.guide.join("|")}`);
+      if ((label.startsWith("1024") || label.startsWith("1280")) && layout.ones.some((width) => width < 64)) {
+        fail(`${label} ${qid} digit button ${layout.ones.join(",")}`);
+      }
+      if ((label.startsWith("375") || label.startsWith("390")) && qid === "3.1") {
+        await page.click("[data-key='0']");
+        await page.waitForSelector("[data-testid=hint]");
+        if (!(await page.$("[data-testid=hint-btn]"))) fail(`${label} hint button missing after a mistake`);
+        const wrongLayout = await measure(page);
+        if (wrongLayout.overflow.length) fail(`${label} 3.1 hint clipped ${wrongLayout.overflow.slice(0, 3).join(" ; ")}`);
+      }
       if (q === 0) {
         const metrics = await measure(page);
         sample.push({ label, level, ...metrics });
@@ -197,6 +271,7 @@ try {
   await page.click(`[data-choice="${wrong}"]`);
   await page.waitForSelector("[data-testid=hint]");
   await page.click(`[data-choice="${wrong}"]`);
+  await page.waitForFunction(() => (document.querySelector("[data-testid=hop-line]")?.textContent || "").includes("בְּיַחַד"), { timeout: 8000 });
   await page.waitForSelector("[data-testid=now-try]", { timeout: 8000 });
   const after = await page.evaluate(() => window.__zoeMusic.state.questionId);
   if (after === "1.1") fail("retry did not change the question");
@@ -223,7 +298,8 @@ try {
   if (saved.worlds.music.level !== 1) fail(`level changed early ${saved.worlds.music.level}`);
   const qIndex = saved.worlds.music.questionIndex;
   await page.reload({ waitUntil: "networkidle0" });
-  await page.click("[data-testid=world-card]");
+  await reachMap(page);
+  await page.click("[data-testid=world-music]");
   await page.waitForSelector("[data-testid=prompt]");
   const restored = await page.evaluate(() => window.__zoeMusic.state);
   if (restored.index !== qIndex) fail(`reload lost question index ${restored.index} != ${qIndex}`);
@@ -241,7 +317,8 @@ try {
   const loaded = await page.evaluate(() => window.__zoeMusic.state.save);
   if (loaded.worlds.wave.level !== 5 || loaded.coins !== 30 || loaded.stars !== 12) fail("v85 save was not kept");
   if (loaded.worlds.music.level !== 1) fail("v85 save did not start music at level 1");
-  const levelText = await page.$eval("[data-testid=world-level]", (el) => el.textContent);
+  await reachMap(page);
+  const levelText = await page.$eval("[data-testid=world-music]", (el) => el.textContent);
   if (!levelText.includes("1")) fail(`map level text ${levelText}`);
   await openPlay(page);
   await answer(page);
@@ -256,16 +333,20 @@ try {
 
   const mid = await page.evaluate(() => window.__zoeMusic.state.questionId);
   await page.setViewport({ width: 844, height: 390 });
-  await page.waitForFunction(() => getComputedStyle(document.querySelector(".turn")).display !== "none" && document.querySelector("#app").inert === true);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".turn")).display !== "none" && document.querySelector("#music-root").inert === true);
   const landscape = await measure(page);
   if (landscape.turn === "none") fail("landscape overlay hidden");
   if (!landscape.inert) fail("game was unmounted in landscape");
   await page.setViewport({ width: 390, height: 664 });
-  await page.waitForFunction(() => getComputedStyle(document.querySelector(".turn")).display === "none" && document.querySelector("#app").inert === false);
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".turn")).display === "none" && document.querySelector("#music-root").inert === false);
   const back = await page.evaluate(() => window.__zoeMusic.state.questionId);
   if (back !== mid) fail("landscape dropped the question");
   const portrait = await measure(page);
   if (portrait.inert) fail("game stayed inert in portrait");
+  await page.evaluate(() => document.querySelector("#music-root [data-testid=back]").click());
+  await page.waitForSelector("[data-testid=world-music]");
+  const backLevel = await page.$eval("[data-testid=world-music]", (el) => el.textContent);
+  if (!backLevel.includes("רָמָה") || !backLevel.includes("1")) fail(`back to map lost the level: ${backLevel}`);
 
   const spoke = await page.evaluate(() => window.__spoke);
   if (spoke) fail("speechSynthesis was used");

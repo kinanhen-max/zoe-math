@@ -284,7 +284,6 @@ function melody(def) {
       arcs.push(stub(from, Math.sign(jump) || 1, arcLabel(jump)));
       return;
     }
-    if (index === missing) return;
     arcs.push({ from, to, semitones: jump, kind: arcKind(jump), label: arcLabel(jump), dir: Math.sign(jump) || 1, stub: false });
   });
   const prompt = gold(def.like || def.id).prompt;
@@ -529,7 +528,9 @@ export function tableRow(question) {
     return `${describeKey(arc.from)} → ${describeKey(arc.to)} ${arc.label} (${arc.semitones})`;
   }).join(" | ") || "—";
   const chipText = question.chips ? question.chips.join(" · ") : "";
-  const guide = question.scaleGuide ? `guide ${question.scaleGuide.join(" ")}` : "";
+  const guide = question.scaleGuide
+    ? `guide ${question.scaleGuide.map((step, stepIndex) => (stepIndex === question.guideFocus ? "?" : step)).join(" ")}`
+    : "";
   const bracket = question.repeatBracket ? `bracket ${question.repeatBracket.join("–")}` : "";
   const shown = [arcText, chipText && `chips ${chipText}`, guide, bracket].filter(Boolean).join("; ");
   const play = question.play.map((note) => `${note.name} ${note.hz.toFixed(3)} Hz`).join(", ");
