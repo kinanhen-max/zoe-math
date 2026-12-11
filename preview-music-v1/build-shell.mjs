@@ -46,6 +46,12 @@ swap(
 );
 
 swap(
+  'const y=Nl(g.id)&&!r1(g.id,i)&&new URLSearchParams(window.location.search).get("test")!=="1"',
+  'const y=g.id!=="music"&&Nl(g.id)&&!r1(g.id,i)&&new URLSearchParams(window.location.search).get("test")!=="1"',
+  "music unlock",
+);
+
+swap(
   'onOpen:C=>C==="snow"?S("home"):da(C)',
   'onOpen:C=>C==="music"?(window.__openMusic&&window.__openMusic()):C==="snow"?S("home"):da(C)',
   "onOpen",

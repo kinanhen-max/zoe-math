@@ -105,7 +105,7 @@
   text-align: center;
 }
 @media (min-width: 390px) { #music-root .title { font-size: 18px; } }
-#music-root .count { flex: 0 0 auto; font-weight: 800; font-size: 16px; }
+#music-root .count { flex: 0 0 auto; font-weight: 800; font-size: 16px; background: transparent; color: #FFF8EC; border: 0; }
 #music-root .icon-btn {
   width: 48px; height: 48px; flex: 0 0 48px; border: 0; border-radius: 14px;
   background: #FFF8EC; color: #3B2416; font-size: 22px; cursor: pointer;
