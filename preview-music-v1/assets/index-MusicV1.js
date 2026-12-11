@@ -40,6 +40,8 @@ let silentOn = false;
 let cloudTimer = 0;
 let rewardArcs = [];
 let hotArc = -1;
+let built = 0;
+let concealLabels = false;
 
 const ORIENT = matchMedia("(orientation: landscape) and (max-height: 480px) and (max-width: 950px)");
 
@@ -109,7 +111,23 @@ function lessonView(n) {
 function view() {
   if (screen === "lesson") return lessonView(lesson);
   if (screen === "world-end") return { arcs: rewardArcs, lit: [], play: [], chips: null, scaleGuide: null, chipDir: "up" };
-  if (!current) return { arcs: [], lit: [], play: [], chips: null, scaleGuide: null };
+  if (!current) return { arcs: [], lit: [], play: [], chips: null, scaleGuide: null, jumps: null, type: "" };
+  if (current.type === "steps") {
+    const arcs = [];
+    for (let i = 0; i < built; i += 1) {
+      const jump = current.jumps[i];
+      arcs.push({
+        from: current.path[i],
+        to: current.path[i + 1],
+        semitones: jump,
+        kind: arcKind(jump),
+        label: arcLabel(jump),
+        dir: Math.sign(jump) || 1,
+        stub: false,
+      });
+    }
+    return { ...current, arcs, lit: current.path.slice(0, built + 1) };
+  }
   return current;
 }
 
@@ -145,20 +163,28 @@ function keyboardHtml() {
       <bdi class="step" dir="ltr">${key.i + 1}</bdi>
     </button>`).join("");
   const seen = view();
-  const chips = (seen.chips || []).map((chip) => `<span class="pill ${pillKind(chip)}">${esc(chip)}</span>`).join("");
+  const chips = (seen.chips || []).map((chip, chipIndex) => {
+    const state = seen.type === "steps" ? (chipIndex < built ? " is-done" : chipIndex === built ? " is-active" : "") : "";
+    const arrow = seen.type === "steps" && chipIndex > 0
+      ? `<span class="jump-arrow" dir="ltr">${seen.jumps[chipIndex] < 0 ? "←" : "→"}</span>`
+      : "";
+    return `${arrow}<span class="pill ${pillKind(chip)}${state}" data-chip="${chipIndex}">${esc(chip)}</span>`;
+  }).join("");
   const guide = (seen.scaleGuide || []).map((step, stepIndex) => {
     const hidden = stepIndex === seen.guideFocus;
     const label = hidden ? UNKNOWN : step === "S" ? HALF : TONE;
     const kind = hidden ? "missing" : step === "S" ? "half" : "tone";
     return `<span class="pill ${kind}" data-guide="${hidden ? "?" : step}">${label}</span>`;
   }).join("");
-  const labels = (seen.arcs || []).map((arc) => `<span class="pill ${pillKind(arc.label)}">${esc(arc.label)}</span>`).join("");
+  const labels = concealLabels || seen.type === "steps" ? "" : (seen.arcs || []).map((arc) => `<span class="pill ${pillKind(arc.label)}">${esc(arc.label)}</span>`).join("");
+  const hiddenMarks = concealLabels ? (seen.arcs || []).map(() => `<span class="pill missing" data-testid="hidden-arc">❓</span>`).join("") : "";
   const down = seen.chipDir === "down" ? " is-down" : "";
   const dot = phase === "hop" ? `<span class="hop-dot" data-testid="hop-dot"></span>` : "";
   return `
     <div class="kb-assembly" dir="ltr">
       ${chips ? `<div class="chips${down}" data-testid="chips">${chips}</div>` : ""}
       ${guide ? `<div class="guide" data-testid="scale-guide">${guide}</div>` : ""}
+      ${hiddenMarks ? `<div class="arc-labels" data-testid="arc-labels">${hiddenMarks}</div>` : ""}
       ${labels ? `<div class="arc-labels" data-testid="arc-labels">${labels}</div>` : ""}
       <div class="piano-bezel">
         <div class="lane-wrap">
@@ -207,6 +233,7 @@ function toastHtml() {
 }
 
 function render() {
+  concealLabels = screen === "play" && current && String(current.typeKey || "").startsWith("hear:") && phase === "ask";
   app.dataset.screen = screen;
   if (screen === "map") {
     const row = music();
@@ -324,9 +351,9 @@ function layoutArcs() {
     const y = height - 4;
     const x2 = Math.max(8, Math.min(width - 8, spot.x2));
     const d = `M ${spot.x1} ${y} Q ${(spot.x1 + x2) / 2} ${y - rise} ${x2} ${y}`;
-    const color = arc.kind === "half" ? "#0072B2" : arc.kind === "missing" ? "#CC79A7" : "#D55E00";
-    const stroke = arc.kind === "half" || arc.stub || arc.kind === "missing" ? 5 : 6;
-    const dash = arc.kind === "half" || arc.stub || arc.kind === "missing" ? "10 7" : "";
+    const color = concealLabels ? "#6B4226" : arc.kind === "half" ? "#0072B2" : arc.kind === "missing" ? "#CC79A7" : "#D55E00";
+    const stroke = concealLabels || arc.kind === "half" || arc.stub || arc.kind === "missing" ? 5 : 6;
+    const dash = concealLabels || arc.kind === "half" || arc.stub || arc.kind === "missing" ? "10 7" : "";
     for (const layer of ["halo", "ink"]) {
       const path = document.createElementNS(ns, "path");
       path.setAttribute("d", d);
@@ -444,7 +471,7 @@ function playCurrent() {
 }
 
 async function succeed() {
-  if (phase !== "ask") return;
+  if (phase !== "ask" && phase !== "playout") return;
   phase = "praise";
   praise = UI.praise_existing[Math.floor(Math.random() * UI.praise_existing.length)];
   save.stars = (save.stars || 0) + 1;
@@ -454,7 +481,7 @@ async function succeed() {
   audio.playChord([0, 4, 7].map(noteRecord));
   sounding = current.answerIndex;
   render();
-  await wait(1400);
+  await wait(FAST ? 320 : 1400);
   if (screen !== "play" || phase !== "praise") return;
   index += 1;
   if (index >= questions.length) finishLevel();
@@ -471,6 +498,9 @@ async function miss() {
     hint = UI[current.hint === "combine" ? "first_hint_combine" : current.hint === "pattern" ? "first_hint_pattern" : "first_hint"];
     render();
     return;
+  }
+  if (current.type === "steps") {
+    current.hop = { from: current.path[built], steps: current.jumps[built] };
   }
   phase = "hop";
   hopText = "חֲצִי טוֹן";
@@ -503,7 +533,7 @@ async function runHops() {
   }
   hopText = explanation(steps);
   showHop(hopText);
-  await new Promise((resolve) => window.setTimeout(resolve, FAST ? 180 : 900));
+  await new Promise((resolve) => window.setTimeout(resolve, FAST ? 400 : 900));
 }
 
 function showHop(text) {
@@ -526,6 +556,7 @@ function loadQuestion(question, retry) {
   hopText = "";
   wrongKey = null;
   sounding = null;
+  built = 0;
   screen = "play";
   music().level = level;
   music().questionIndex = index;
@@ -616,9 +647,38 @@ function openWorld() {
   startLevel(music().level > 4 ? 4 : music().level, music().questionIndex || 0);
 }
 
+async function finishSteps() {
+  phase = "playout";
+  const notes = current.path.map(noteRecord);
+  for (let i = 0; i < notes.length; i += 1) {
+    if (screen !== "play") return;
+    sounding = notes[i].index;
+    paintKeys();
+    audio.playNotes([notes[i]], { gap: 0.05, dur: FAST ? 0.08 : 0.4, onNote: () => {} });
+    await wait(FAST ? 40 : 420);
+  }
+  if (screen === "play") succeed();
+}
+
 function onKey(i) {
   audio.unlock().then(() => maybeSilent());
   sounding = i;
+  if (current && current.type === "steps" && phase === "ask" && screen === "play") {
+    const expect = current.path[built + 1];
+    audio.playNotes([noteRecord(i)], { gap: 0.05, dur: FAST ? 0.08 : 0.4, onNote: () => {} });
+    if (i === expect) {
+      built += 1;
+      wrongs = 0;
+      hint = "";
+      wrongKey = null;
+      if (built >= current.jumps.length) finishSteps();
+      else render();
+      return;
+    }
+    wrongKey = i;
+    miss();
+    return;
+  }
   if (screen === "lesson" || !current || current.type !== "tap" || phase !== "ask") {
     audio.playNotes([noteRecord(i)], { gap: 0.2, dur: FAST ? 0.08 : 0.4, onNote: () => {} });
     paintKeys();
@@ -781,6 +841,8 @@ window.__zoeMusic = {
       questionId: current?.id || null,
       phase,
       wrongs,
+      built,
+      samplesReady: audio.samplesReady,
       save: JSON.parse(JSON.stringify(save)),
     };
   },

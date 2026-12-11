@@ -105,12 +105,16 @@ async function measure(page) {
 
 async function answer(page) {
   const before = await page.evaluate(() => window.__zoeMusic.state.questionId);
-  const choice = await page.$("[data-correct='1']");
-  if (choice) await choice.click();
-  else {
-    const id = before;
-    const question = questionById(id);
-    await page.click(`[data-key="${question.answerIndex}"]`);
+  const question = questionById(before);
+  if (question.type === "steps") {
+    for (const key of question.path.slice(1)) {
+      await page.click(`[data-key="${key}"]`);
+      await page.waitForTimeout(30);
+    }
+  } else {
+    const choice = await page.$("[data-correct='1']");
+    if (choice) await choice.click();
+    else await page.click(`[data-key="${question.answerIndex}"]`);
   }
   await page.waitForFunction((prev) => {
     const state = window.__zoeMusic.state;

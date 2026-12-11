@@ -237,7 +237,10 @@
 }
 #music-root .pill.half { background: #E3F0FA; color: #00466E; border: 2px solid #0072B2; }
 #music-root .pill.tone, #music-root .pill.multi { background: #FBE6D8; color: #7A2E00; border: 2px solid #D55E00; }
-#music-root .pill.missing { background: #FFF8EC; color: #3B2416; border: 2px dashed #CC79A7; }
+#music-root .pill.missing { background: #FFF8EC; color: #3B2416; border: 2px dashed #8A5A32; }
+#music-root .pill.is-active { box-shadow: 0 0 0 3px #3B2416; }
+#music-root .pill.is-done { opacity: 0.72; }
+#music-root .jump-arrow { font-weight: 800; color: #3B2416; background: #FFF8EC; border-radius: 999px; padding: 0 4px; }
 #music-root .lane-wrap { position: relative; height: var(--lane); width: 100%; }
 #music-root .music-arcs { display: block; width: 100%; height: var(--lane); overflow: visible; }
 #music-root .piano-bezel {

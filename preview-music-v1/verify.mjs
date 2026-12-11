@@ -47,7 +47,7 @@ for (const question of ALL) {
     const bad = badNikud(bit);
     if (bad.length) fail(`${question.id} nikud ${bad.join(", ")} in ${bit}`);
   }
-  if (question.session) {
+  if (question.session && question.level < 4) {
     const gold = goldById[question.id];
     if (question.questionText !== gold.prompt) fail(`${question.id} prompt drifted`);
     if (question.type === "choice" && gold.correct !== question.correct) fail(`${question.id} correct drifted`);
@@ -96,28 +96,23 @@ for (const level of [1, 2, 3, 4]) {
   if (new Set(session.map((question) => question.id)).size !== 10) fail(`level ${level} repeats an id`);
   const texts = session.map((question) => `${question.questionText}|${question.math.start}|${JSON.stringify(question.math.jumps)}`);
   if (new Set(texts).size !== 10) fail(`level ${level} repeats a question body`);
-  const positions = new Set(session.filter((question) => question.choices).map((question) => question.choices.indexOf(question.correct)));
-  if (positions.size < 2) fail(`level ${level} correct choice does not move`);
+  const choiceQuestions = session.filter((question) => question.choices);
+  const positions = new Set(choiceQuestions.map((question) => question.choices.indexOf(question.correct)));
+  if (choiceQuestions.length && positions.size < 2) fail(`level ${level} correct choice does not move`);
 }
 
-for (const id of ["4.2", "4.3", "4.5", "4.7", "4.9"]) {
-  const question = ALL.find((item) => item.id === id);
-  const known = question.math.shown.filter((step) => step !== "?").length;
-  if (known < 5 && !question.repeatBracket) fail(`${id} pattern is still ambiguous`);
-  if (!question.repeatBracket) fail(`${id} needs a repeat bracket`);
-}
-for (const id of ["4.1", "4.4", "4.8"]) {
-  const question = ALL.find((item) => item.id === id);
-  if (!question.scaleGuide || question.scaleGuide.join(",") !== "T,T,S,T") fail(`${id} scale guide missing`);
-  const shown = tableRow(question).shown;
-  const masked = question.scaleGuide.map((step, index) => (index === question.guideFocus ? "?" : step)).join(" ");
-  if (!shown.includes(`guide ${masked}`)) fail(`${id} guide still shows the answer: ${shown}`);
-  if (question.guideFocus != null && question.scaleGuide[question.guideFocus] && shown.includes(`guide ${question.scaleGuide.join(" ")}`)) {
-    fail(`${id} unmasked guide`);
-  }
-}
-const mid = ALL.find((item) => item.id === "4.10");
-if (!mid.arcs.some((arc) => arc.from === 4 && arc.to === 5 && arc.semitones === 1)) fail("4.10 is missing the E to F arc");
+const levelFour = sessionQuestions(4);
+if (levelFour.some((question) => question.type !== "steps")) fail("level 4 is not the melody builder");
+levelFour.forEach((question, index) => {
+  const count = question.jumps.length;
+  if (question.chips.length !== count) fail(`${question.id} chip count`);
+  if (index < 3 && count !== 2) fail(`${question.id} should be 2 jumps`);
+  if (index >= 3 && count !== 3) fail(`${question.id} should be 3 jumps`);
+  if (question.path.some((key) => key < 0 || key > 12)) fail(`${question.id} leaves the keyboard`);
+  if (new Set(question.chips).size > 2) fail(`${question.id} unexpected chip`);
+});
+if (levelFour[3].jumps.join(",") !== "2,2,1" || levelFour[3].path.at(-1) !== 5) fail("4.4 should land on F");
+if (levelFour[4].path.at(-1) !== 12) fail("4.5 should land on C5");
 for (const id of ["1.3", "1.4"]) {
   const question = ALL.find((item) => item.id === id);
   if (Math.abs(question.math.total) !== 1) fail(`${id} should be one semitone`);
@@ -196,7 +191,14 @@ if (normalizeMusic({ level: 1, stars: 4, lessonsSeen: ["intro"], sessionsComplet
 const sources = ["index.html", "assets/index-MusicV1.js", "assets/audio.js", "assets/generator.js", "assets/theory.js"];
 for (const file of sources) {
   const text = fs.readFileSync(new URL(file, import.meta.url), "utf8");
-  if (/speechSynthesis|\.mp3|\.wav|\.ogg|new Audio\(/.test(text)) fail(`${file} references spoken or file audio`);
+  if (/speechSynthesis|new Audio\(/.test(text)) fail(`${file} uses speech or an audio element`);
+  if (/\.mp3|\.wav|\.ogg/.test(text) && file !== "assets/audio.js") fail(`${file} references an audio file`);
+  if (/https?:\/\/[^\s"']+\.(mp3|wav|ogg)/.test(text)) fail(`${file} loads audio from the network`);
+}
+for (let midi = 60; midi <= 72; midi += 1) {
+  const file = new URL(`assets/piano/${midi}.mp3`, import.meta.url);
+  const stat = fs.statSync(file);
+  if (stat.size < 12000 || stat.size > 40000) fail(`piano ${midi}.mp3 is ${stat.size} bytes`);
 }
 const html = fs.readFileSync(new URL("index.html", import.meta.url), "utf8");
 if (/serviceWorker|zoe-sw-bust|Workbox/.test(html)) fail("preview html registers a service worker");

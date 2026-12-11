@@ -6,7 +6,7 @@
  */
 import { COPY } from "./strings.js";
 import {
-  HALF, TONE, UNKNOWN, SUM_NAME, HALF_COUNT_NAME, KEYS,
+  HALF, TONE, SUM_NAME, HALF_COUNT_NAME, KEYS,
   addSemis, arcKind, arcLabel, breakDistance, hashString, noteRecord, rotate, walk,
 } from "./theory.js";
 
@@ -35,19 +35,6 @@ function arcsFrom(start, jumps) {
     at = to;
   }
   return arcs;
-}
-
-function stub(from, dir, chip) {
-  return {
-    from,
-    to: null,
-    semitones: null,
-    kind: "missing",
-    label: chip || UNKNOWN,
-    dir,
-    stub: true,
-    chip: chip || null,
-  };
 }
 
 function choicesOf(id, source, correct) {
@@ -217,124 +204,6 @@ function distance(def) {
   });
 }
 
-function pattern(def) {
-  const sign = def.direction === "down" ? -1 : 1;
-  const answerAbs = def.answerStep === "T" ? 2 : 1;
-  const correct = answerAbs === 1 ? HALF : TONE;
-  const full = def.pattern.map((step) => (step === "?" ? sign * answerAbs : sign * (step === "T" ? 2 : 1)));
-  walk(def.start, full);
-  const arcs = [];
-  const lit = [def.start];
-  let at = def.start;
-  def.pattern.forEach((step) => {
-    if (step === "?") {
-      arcs.push(stub(at, sign, UNKNOWN));
-      return;
-    }
-    const jump = sign * (step === "T" ? 2 : 1);
-    const to = addSemis(at, jump);
-    arcs.push({ from: at, to, semitones: jump, kind: arcKind(jump), label: arcLabel(jump), dir: sign, stub: false });
-    lit.push(to);
-    at = to;
-  });
-  const prompt = gold("4.1").prompt;
-  const source = (def.session ? gold(def.id) : gold(def.like)).choices.slice();
-  if (def.session && gold(def.id).correct !== correct) throw new Error(`${def.id} pattern mismatch ${correct}`);
-  const chips = def.pattern.map((step) => (step === "?" ? UNKNOWN : step === "T" ? TONE : HALF));
-  return base({
-    ...def,
-    type: "choice",
-    typeKey: `pat:${def.pattern.join("")}:${def.direction}`,
-    prompt,
-    choices: choicesOf(def.id, source, correct),
-    correct,
-    hint: "pattern",
-  }, {
-    arcs,
-    lit,
-    play: lit,
-    hop: { from: lit[lit.length - 1], steps: sign * answerAbs },
-    chips,
-    chipDir: def.direction,
-    scaleGuide: def.scaleGuide || null,
-    guideFocus: def.guideFocus ?? null,
-    repeatBracket: def.repeatBracket || null,
-    math: {
-      start: def.start,
-      jumps: full,
-      shown: def.pattern,
-      total: sign * answerAbs,
-      answerIndex: walk(def.start, full).at(-1),
-    },
-  });
-}
-
-function melody(def) {
-  const notes = walk(def.start, def.jumps);
-  const missing = def.missingAt;
-  const answer = notes[missing];
-  const arcs = [];
-  const chips = [];
-  def.jumps.forEach((jump, index) => {
-    const from = notes[index];
-    const to = notes[index + 1];
-    chips.push(arcLabel(jump));
-    if (index + 1 === missing) {
-      chips.push(UNKNOWN);
-      arcs.push(stub(from, Math.sign(jump) || 1, arcLabel(jump)));
-      return;
-    }
-    arcs.push({ from, to, semitones: jump, kind: arcKind(jump), label: arcLabel(jump), dir: Math.sign(jump) || 1, stub: false });
-  });
-  const prompt = gold(def.like || def.id).prompt;
-  const into = def.jumps[missing - 1];
-  return base({
-    ...def,
-    type: "tap",
-    typeKey: def.missingAt === notes.length - 1 ? "mel:end" : "mel:mid",
-    prompt,
-    correct: `tap:${KEYS[answer].code}`,
-    hint: "pattern",
-  }, {
-    arcs,
-    lit: notes.filter((_, index) => index !== missing),
-    play: notes.filter((_, index) => index !== missing),
-    answerIndex: answer,
-    hop: { from: notes[missing - 1], steps: into },
-    melodyNotes: notes.slice(),
-    chips,
-    chipDir: "up",
-    math: { start: def.start, jumps: def.jumps.slice(), missingAt: missing, total: into, answerIndex: answer },
-  });
-}
-
-function scale(def) {
-  const shown = walk(def.start, def.shown);
-  const from = shown[shown.length - 1];
-  const answer = addSemis(from, def.next);
-  const prompt = gold("4.8").prompt;
-  return base({
-    ...def,
-    type: "tap",
-    typeKey: "scale:next",
-    prompt,
-    correct: `tap:${KEYS[answer].code}`,
-    hint: "pattern",
-  }, {
-    arcs: arcsFrom(def.start, def.shown),
-    lit: shown,
-    play: shown,
-    answerIndex: answer,
-    hop: { from, steps: def.next },
-    melodyNotes: [...shown, answer],
-    scaleGuide: ["T", "T", "S", "T"],
-    guideFocus: 2,
-    chips: [TONE, TONE, UNKNOWN],
-    chipDir: "up",
-    math: { start: def.start, jumps: [...def.shown, def.next], total: def.next, answerIndex: answer },
-  });
-}
-
 const HEAR = [
   { id: "1.1", session: true, start: 0, delta: 1 },
   { id: "1.2", session: true, start: 0, delta: 2 },
@@ -432,44 +301,58 @@ const DISTS = [
   { id: "3.7w", choicesFrom: "3.7", start: 7, end: 12, unit: "tone", prompt: "כַּמָּה טוֹנִים יֵשׁ מִסּוֹל עַד דּוֹ?" },
 ];
 
-const PATTERNS = [
-  { id: "4.1", session: true, start: 0, direction: "up", pattern: ["T", "T", "?"], answerStep: "S", scaleGuide: ["T", "T", "S", "T"], guideFocus: 2 },
-  { id: "4.2", session: true, start: 0, direction: "up", pattern: ["S", "S", "S", "S", "S", "?"], answerStep: "S", repeatBracket: [0, 4] },
-  { id: "4.3", session: true, start: 0, direction: "up", pattern: ["T", "S", "T", "S", "T", "?"], answerStep: "S", repeatBracket: [0, 1] },
-  { id: "4.4", session: true, start: 0, direction: "up", pattern: ["T", "T", "S", "?"], answerStep: "T", scaleGuide: ["T", "T", "S", "T"], guideFocus: 3 },
-  { id: "4.5", session: true, start: 0, direction: "up", pattern: ["T", "S", "T", "S", "T", "S", "?"], answerStep: "S", repeatBracket: [0, 1] },
-  { id: "4.7", session: true, start: 0, direction: "up", pattern: ["S", "T", "S", "T", "S", "?"], answerStep: "T", repeatBracket: [0, 1] },
-  { id: "4.9", session: true, start: 12, direction: "down", pattern: ["T", "S", "T", "S", "T", "?"], answerStep: "S", repeatBracket: [0, 1] },
-  { id: "4.1v", like: "4.1", start: 5, direction: "up", pattern: ["T", "T", "?"], answerStep: "S", scaleGuide: ["T", "T", "S", "T"], guideFocus: 2 },
-  { id: "4.1w", like: "4.1", start: 2, direction: "up", pattern: ["T", "T", "?"], answerStep: "S", scaleGuide: ["T", "T", "S", "T"], guideFocus: 2 },
-  { id: "4.2v", like: "4.2", start: 4, direction: "up", pattern: ["S", "S", "S", "S", "S", "?"], answerStep: "S", repeatBracket: [0, 4] },
-  { id: "4.2w", like: "4.2", start: 2, direction: "up", pattern: ["S", "S", "S", "S", "S", "?"], answerStep: "S", repeatBracket: [0, 4] },
-  { id: "4.3v", like: "4.3", start: 2, direction: "up", pattern: ["T", "S", "T", "S", "T", "?"], answerStep: "S", repeatBracket: [0, 1] },
-  { id: "4.3w", like: "4.3", start: 1, direction: "up", pattern: ["T", "S", "T", "S", "T", "?"], answerStep: "S", repeatBracket: [0, 1] },
-  { id: "4.4v", like: "4.4", start: 5, direction: "up", pattern: ["T", "T", "S", "?"], answerStep: "T", scaleGuide: ["T", "T", "S", "T"], guideFocus: 3 },
-  { id: "4.4w", like: "4.4", start: 2, direction: "up", pattern: ["T", "T", "S", "?"], answerStep: "T", scaleGuide: ["T", "T", "S", "T"], guideFocus: 3 },
-  { id: "4.5v", like: "4.5", start: 2, direction: "up", pattern: ["T", "S", "T", "S", "T", "S", "?"], answerStep: "S", repeatBracket: [0, 1] },
-  { id: "4.5w", like: "4.5", start: 1, direction: "up", pattern: ["T", "S", "T", "S", "T", "S", "?"], answerStep: "S", repeatBracket: [0, 1] },
-  { id: "4.7v", like: "4.7", start: 2, direction: "up", pattern: ["S", "T", "S", "T", "S", "?"], answerStep: "T", repeatBracket: [0, 1] },
-  { id: "4.7w", like: "4.7", start: 3, direction: "up", pattern: ["S", "T", "S", "T", "S", "?"], answerStep: "T", repeatBracket: [0, 1] },
-  { id: "4.9v", like: "4.9", start: 11, direction: "down", pattern: ["T", "S", "T", "S", "T", "?"], answerStep: "S", repeatBracket: [0, 1] },
-  { id: "4.9w", like: "4.9", start: 10, direction: "down", pattern: ["T", "S", "T", "S", "T", "?"], answerStep: "S", repeatBracket: [0, 1] },
-];
+const STEP_PROMPT = "הַקִּישִׁי עַל הַקְּלִידִים לְפִי הַקְּפִיצוֹת.";
 
-const MELODIES = [
-  { id: "4.6", session: true, start: 0, jumps: [2, 2, 1], missingAt: 3 },
-  { id: "4.6v", like: "4.6", start: 2, jumps: [2, 2, 1], missingAt: 3 },
-  { id: "4.6w", like: "4.6", start: 0, jumps: [2, 1, 2], missingAt: 3 },
-  { id: "4.6x", like: "4.6", start: 5, jumps: [1, 2, 2], missingAt: 3 },
-  { id: "4.10", session: true, start: 0, jumps: [2, 2, 1, 2], missingAt: 2 },
-  { id: "4.10v", like: "4.10", start: 0, jumps: [2, 1, 2, 2], missingAt: 2 },
-  { id: "4.10w", like: "4.10", start: 5, jumps: [2, 2, 1, 2], missingAt: 2 },
-];
+function stepsQuestion(def) {
+  const path = walk(def.start, def.jumps);
+  const chips = def.jumps.map((jump) => (Math.abs(jump) === 1 ? HALF : TONE));
+  const rising = def.jumps.every((jump) => jump > 0);
+  const typeKey = `steps:${def.jumps.length}:${rising ? "up" : "mix"}`;
+  const built = base({
+    ...def,
+    type: "steps",
+    typeKey,
+    prompt: STEP_PROMPT,
+    correct: "steps",
+    hint: "keys",
+    level: 4,
+  }, {
+    arcs: [],
+    lit: [def.start],
+    play: [def.start],
+    answerIndex: path[path.length - 1],
+    hop: { from: def.start, steps: def.jumps[0] },
+    chips,
+    chipDir: rising ? "up" : "mix",
+    melodyNotes: path.slice(),
+    math: { start: def.start, jumps: def.jumps.slice(), total: def.jumps.reduce((sum, jump) => sum + jump, 0), answerIndex: path[path.length - 1] },
+  });
+  built.jumps = def.jumps.slice();
+  built.path = path.slice();
+  return built;
+}
 
-const SCALES = [
-  { id: "4.8", session: true, start: 0, shown: [2, 2], next: 1 },
-  { id: "4.8v", start: 7, shown: [2, 2], next: 1 },
-  { id: "4.8w", start: 2, shown: [2, 2], next: 1 },
+const STEPS = [
+  { id: "4.1", session: true, start: 0, jumps: [2, 2] },
+  { id: "4.2", session: true, start: 0, jumps: [2, 1] },
+  { id: "4.3", session: true, start: 2, jumps: [2, 2] },
+  { id: "4.4", session: true, start: 0, jumps: [2, 2, 1] },
+  { id: "4.5", session: true, start: 7, jumps: [2, 2, 1] },
+  { id: "4.6", session: true, start: 5, jumps: [1, 2, 2] },
+  { id: "4.7", session: true, start: 4, jumps: [2, -1, 2] },
+  { id: "4.8", session: true, start: 9, jumps: [-2, -2, -1] },
+  { id: "4.9", session: true, start: 6, jumps: [2, -1, 2] },
+  { id: "4.10", session: true, start: 11, jumps: [-1, -2, 2] },
+  { id: "4.1v", start: 5, jumps: [2, 2] },
+  { id: "4.2v", start: 7, jumps: [2, 2] },
+  { id: "4.3v", start: 4, jumps: [1, 2] },
+  { id: "4.4v", start: 2, jumps: [2, 2, 1] },
+  { id: "4.5v", start: 4, jumps: [2, 2, 1] },
+  { id: "4.6v", start: 1, jumps: [2, 1, 2] },
+  { id: "4.7v", start: 8, jumps: [2, -1, -2] },
+  { id: "4.8v", start: 12, jumps: [-2, -1, -2] },
+  { id: "4.9v", start: 3, jumps: [1, 2, -1] },
+  { id: "4.10v", start: 10, jumps: [-2, 2, -1] },
 ];
 
 function withLevel(question) {
@@ -484,9 +367,7 @@ export const ALL = [
   ...COUNTS.map((def) => withLevel(count({ ...def, level: 2 }))),
   ...TAPS.filter((def) => def.id.startsWith("3.")).map((def) => withLevel(tap({ ...def, level: 3 }))),
   ...DISTS.map((def) => withLevel(distance({ ...def, level: 3 }))),
-  ...PATTERNS.map((def) => withLevel(pattern({ ...def, level: 4 }))),
-  ...MELODIES.map((def) => withLevel(melody({ ...def, level: 4 }))),
-  ...SCALES.map((def) => withLevel(scale({ ...def, level: 4 }))),
+  ...STEPS.map((def) => withLevel(stepsQuestion(def))),
 ];
 
 const BY_ID = new Map(ALL.map((question) => [question.id, question]));
@@ -513,7 +394,7 @@ export function retryFor(question) {
 }
 
 export function levelFourPhrases() {
-  return ["4.6", "4.8", "4.10"].map((id) => questionById(id).melodyNotes.map(noteRecord));
+  return ["4.4", "4.5", "4.8"].map((id) => questionById(id).path.map(noteRecord));
 }
 
 export function describeKey(index) {
