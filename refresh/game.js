@@ -44,7 +44,7 @@ root.addEventListener('click', event => {
   const button = event.target.closest(clickFeedback);
   if (!button) return;
   const stage = button.closest(stageSelector);
-  if (!stage || !button.matches(objectSelector)) {
+  if (!stage || !button.matches(objectSelector) || button.matches('button.ice-cube')) {
     play(button, [{ scale:'.96' }, { scale:'1' }], 145);
     return;
   }
