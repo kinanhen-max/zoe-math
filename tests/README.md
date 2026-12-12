@@ -32,5 +32,8 @@ Test alignment by item with zero-based lesson IDs in ride/lessons.js
 
 Tasks model the skills. The game does not grade prose explanations or handwriting.
 
-## Surf session
-The default /ride/ entry now opens just the surfing game. The previous seven-section practice preview remains at /ride/practice.html. Run python tests/surf.py from repository root to exercise the first five runs with mouse and keyboard, use hints, test alternate routes and restart. Sound and practice state stay in memory.
+## Beach show and adaptive play
+
+Open /ride/ to start on the seven-world map. Arrows move between locations, Enter selects and Escape returns. Each activity tracks completed missions separately from its skill level. Correct independent play raises that world's difficulty by one, capped at 10. Assistance or a corrected error keeps the current difficulty. In surfing a route longer than the shortest route counts as extra practice. Each completed mission pays 1 star, 100 points and 5 coins. Inventory and progress are memory-only. The earlier assessment practice is retained at /ride/practice.html.
+
+Run python tests/show.py for a full 70-mission run. Run python tests/levels.py for recovery after assistance, keyboard travel and outfit changes. Run python tests/surf.py for the standalone wave screen. The art in ride/pics is from the repository's art directory.

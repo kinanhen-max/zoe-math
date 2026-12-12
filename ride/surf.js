@@ -1,9 +1,10 @@
+import { dress } from './figure.js'
 // The water is a number line. The board moves in whole tens or single units.
 // A safe landing is determined by the arithmetic, independent of the route.
 function ocean({ play, water }) {
   const field = document.querySelector('#ocean')
   const $ = (s) => field.querySelector(s)
-  let notes = [0, 2, 4, 7, 9]
+
   let run = 0,
     round = 0,
     start,
@@ -23,35 +24,20 @@ function ocean({ play, water }) {
   const pct = (x) => 12 + (76 * (x - left)) / (right - left)
   const moveTo = (x) => ($('#boat').style.left = pct(x) + '%')
   const label = (s) => ($('#guide').textContent = s)
-  const batches = [
-    [
-      [622, 19],
-      [134, 28],
-      [151, 13],
-      [123, 38],
-      [143, 27],
-    ],
-    [
-      [82, 19],
-      [103, 27],
-      [162, 34],
-      [132, 48],
-      [204, 39],
-    ],
-    [
-      [322, 29],
-      [401, 18],
-      [201, 23],
-      [502, 37],
-      [604, 49],
-    ],
+  const route = [
+    [24, 11],
+    [35, 12],
+    [36, 13],
+    [42, 19],
+    [54, 18],
+    [63, 21],
+    [73, 28],
+    [84, 37],
+    [123, 18],
+    [134, 28],
   ]
+  let difficulty = 0
   function setup(i = 0) {
-    notes = [
-      [0, 4, 7, 9, 7],
-      [4, 5, 7, 2, 0],
-      [7, 9, 12, 11, 7],
-    ][run % 3]
     round = i
     turn++
     locked = false
@@ -60,12 +46,13 @@ function ocean({ play, water }) {
     assisted = false
     active = true
     body.classList.add('surf')
-    ;[start, distance] = batches[run % 3][round]
-    if (run >= 3) {
-      const k = run * 17 + i * 37
-      start = 100 * (1 + (k % 8)) + (Math.floor(k / 7) % 10) * 10 + (k % 5)
-      distance =
-        10 * (1 + (Math.floor(k / 4) % 4)) + (i === 0 ? 9 : [8, 3, 7, 9][i - 1])
+    const count = window.parent.zoeCount?.() ?? run * 10 + round
+    difficulty = window.parent.zoeStage?.() ?? round
+    ;[start, distance] = route[difficulty]
+    start += (count - difficulty) % 10
+    if (count > 9 && difficulty === 9) {
+      start = [622, 123, 134, 151, 133, 234, 432, 321, 512, 341][count % 10]
+      distance = [19, 38, 28, 13, 26, 47, 16, 27, 35, 23][count % 10]
     }
     goal = start - distance
     pos = start
@@ -74,15 +61,15 @@ function ocean({ play, water }) {
     right = start
     field.dataset.win = 'no'
     $('#task').textContent = start + ' − ' + distance
-    $('#shell').style.left = pct(goal) + '%'
-    $('#shell').hidden = i >= 3
+    $('#gate').style.left = pct(goal) + '%'
+    $('#gate').hidden = false
     $('#spark').replaceChildren()
-    $('#score').innerHTML = notes
+    $('#score').innerHTML = route
       .map(
         (_, k) =>
           '<span class="' +
           (k < i ? 'earned' : k === i ? 'current' : '') +
-          '">♪</span>',
+          '"></span>',
       )
       .join('')
     $('#rail').innerHTML = Array.from({ length: right - left + 1 }, (_, k) => {
@@ -111,16 +98,28 @@ function ocean({ play, water }) {
     buttons()
     label(
       [
-        'אִסְפִי תָּוִים לַמּוֹפָע! לַחֲצִי עַל הַחֵץ שְׂמֹאלָה.',
-        'גַּל גָּדוֹל מַזִּיז אוֹתָךְ עֲשָׂרָה צְעָדִים.',
-        'הַפַּעַם אֶפְשָׁר לַעֲצֹר לִפְנֵי הַתָּו.',
-        'הַתָּו נִסְתָּר. גִּלְשִׁי לַתּוֹצָאָה כְּדֵי לְגַלּוֹת אוֹתוֹ.',
-        'תָּו אַחֲרוֹן! מִצְאִי אוֹתוֹ בִּכְמָה שֶׁפָּחוֹת קְפִיצוֹת.',
-      ][i],
+        'כְּדֵי לְהוֹרִיד 11, הוֹרִידִי קֹדֶם 10 בַּחֵץ שְׂמֹאלָה.',
+        'נְפָרֵק אֶת 12 לְ־10 וְעוֹד 2. הַתְחִילִי בְּ־10.',
+        'אֵיךְ תְּפָרְקִי אֶת 13 לַעֲשָׂרָה וְלִיחִידוֹת?',
+        '19 קָרוֹב לְ־20. גִּלְשִׁי שְׁתֵּי קְפִיצוֹת שֶׁל 10.',
+        'נַסִּי לְהוֹרִיד 20 וּלְתַקֵּן.',
+        'מִצְאִי אֶת הַדֶּרֶךְ הַקְּצָרָה לַשַּׁעַר.',
+        'חַפְּשִׂי עֲשָׂרָה קְרוֹבָה וְתַקְּנִי.',
+        'נַסִּי לְהַגִּיעַ בְּכַמָּה שֶׁפָּחוֹת קְפִיצוֹת.',
+        'גַּם בְּמִסְפָּר גָּדוֹל אֶפְשָׁר לְעַגֵּל.',
+        'גִּלְשִׁי בֵּין הַמְּצוֹפִים בַּדֶּרֶךְ שֶׁבָּחַרְתְּ.',
+      ][difficulty],
     )
   }
   function buttons() {
-    const moves = round === 0 ? (pos < goal ? [1] : [-10]) : [-10, -1, 1]
+    const moves =
+      difficulty === 0
+        ? pos === start
+          ? [-10]
+          : [-1]
+        : difficulty <= 2 && pos >= goal
+          ? [-10, -1]
+          : [-10, -1, 1]
     $('#moves').innerHTML = moves
       .map((n) => {
         const out = pos + n < left || pos + n > right
@@ -140,9 +139,13 @@ function ocean({ play, water }) {
   }
   function guide() {
     const gap = Math.abs(goal - pos)
-    if (round === 0 && gap === 9)
+    if (difficulty === 0 && gap === 1)
+      return 'הוֹרַדְתְּ 10. עַכְשָׁיו הוֹרִידִי עוֹד 1 בַּחֵץ לְמַטָּה.'
+    if (difficulty === 1 && pos === start - 10)
+      return 'הוֹרַדְתְּ 10. נִשְׁאֲרוּ עוֹד שְׁנֵי צְעָדִים שְׂמֹאלָה.'
+    if (difficulty === 3 && gap === 9)
       return distance + ' קָרוֹב לְ־' + (distance + 1) + '. נִקְפֹּץ עוֹד 10 וְאָז נְתַקֵּן.'
-    if (pos < goal) return 'עָבַרְתְּ אֶת הַתָּו! חִזְרִי יָמִינָה בִּצְעָדִים קְטַנִּים.'
+    if (pos < goal) return 'עָבַרְתְּ אֶת הַשַּׁעַר! חִזְרִי יָמִינָה בִּצְעָדִים קְטַנִּים.'
     if (gap >= 10) return 'הַמְשִׁיכִי עַל גַּל שֶׁל 10.'
     if (pos - 10 >= left && gap > 5) return 'גַּל גָּדוֹל וְתִקּוּן, אוֹ צְעָדִים קְטַנִּים?'
     return 'כִּמְעַט שָׁם! גִּלְשִׁי בִּצְעָדִים קְטַנִּים.'
@@ -163,9 +166,13 @@ function ocean({ play, water }) {
   }
   function victory() {
     landed = true
+    const detour =
+      trail.length - 1 >
+      Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
+    window.parent.zoeWave?.(round, assisted || detour)
     field.dataset.win = 'yes'
     water.celebrate()
-    $('#shell').hidden = true
+    $('#gate').hidden = false
     $('#moves').replaceChildren()
     $('#score').children[round].className = 'earned'
     $('#task').textContent = start + ' − ' + distance + ' = ' + goal
@@ -173,40 +180,41 @@ function ocean({ play, water }) {
     const back = goal - nearest
     label(
       back
-        ? 'הוֹרַדְתְּ ' + (start - nearest) + ' וְהֶחְזַרְתְּ ' + back + '. תָּפַסְתְּ תָּו!'
-        : 'תָּפַסְתְּ תָּו בִּקְפִיצוֹת שֶׁל עֲשָׂרוֹת וִיחִידוֹת!',
+        ? 'הוֹרַדְתְּ ' + (start - nearest) + ' וְהֶחְזַרְתְּ ' + back + '. נְחִיתָה מְדֻיֶּקֶת!'
+        : 'הוֹרַדְתְּ ' +
+            (distance - (distance % 10)) +
+            ' וְאָז עוֹד ' +
+            (distance % 10) +
+            '. נְחִיתָה מְדֻיֶּקֶת!',
     )
     $('#waterHint').hidden = true
     $('#launch').hidden = false
     $('#launch').focus({ preventScroll: true })
-    $('#launch').textContent = round === 4 ? 'עוֹד סִבּוּב ↻' : 'לַגַּל הַבָּא ←'
-    if (round === 4) label('הַמַּנְגִּינָה שֶׁלָּךְ מוּכָנָה לַמּוֹפָע!')
+    $('#launch').textContent =
+      round === 9
+        ? window.parent.zoeDone
+          ? 'לַמַּפָּה ←'
+          : 'עוֹד סִבּוּב ↻'
+        : 'לַגַּל הַבָּא ←'
+    if (round === 9) label('סִיַּמְתְּ אֶת הַמֵּרוֹץ! עָבַרְתְּ בְּכָל עֲשֶׂרֶת הַשְּׁעָרִים!')
     const efficient =
       trail.length - 1 ===
       Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
     if (efficient && !assisted && round > 0) water.celebrate(7)
     if (!efficient && round > 0 && distance % 10 > 5 && back === 0)
       label(
-        'תָּפַסְתְּ תָּו! בַּפַּעַם הַבָּאָה נַסִּי לְהוֹרִיד ' +
+        'נְחִיתָה מְדֻיֶּקֶת! בַּפַּעַם הַבָּאָה נַסִּי לְהוֹרִיד ' +
           (distance + 10 - (distance % 10)) +
           ' וּלְתַקֵּן.',
       )
-    const token = turn
-    notes.slice(0, round + 1).forEach((n, i) =>
-      setTimeout(() => {
-        if (token === turn && active) {
-          play(n)
-          const a = $('#score').children[i]
-          a.className = 'earned sounding'
-          setTimeout(() => (a.className = 'earned'), 220)
-        }
-      }, i * 280),
-    )
+    play('landing')
   }
   function ride(n) {
     if (!active || landed || locked || !$('#moves [data-hop="' + n + '"]'))
       return
     if (pos + n < left || pos + n > right) {
+      assisted = true
+      window.parent.zoeAssist?.()
       label('הִגַּעְתְּ לִקְצֵה הַגַּל. שַׁנִּי כִּוּוּן.')
       return
     }
@@ -222,7 +230,7 @@ function ocean({ play, water }) {
     $('#boat').style.setProperty('--ride', time + 'ms')
     $('#boat').classList.add(big ? 'big' : 'little')
     $('#now').textContent = ''
-    play(big ? 2 : 7)
+    play(big ? 'wave' : 'spray')
     $('#trail').insertAdjacentHTML(
       'beforeend',
       '<i style="left:' +
@@ -243,10 +251,10 @@ function ocean({ play, water }) {
       if (pos === goal) victory()
       else {
         buttons()
-        if (round < 3 || hint) label(guide())
+        if (difficulty < 5 || hint) label(guide())
         else if (Math.abs(goal - pos) <= 3)
           label(pos < goal ? 'קְצָת יָמִינָה…' : 'קְצָת שְׂמֹאלָה…')
-        else label('גָּלַשְׁתְּ ' + (start - pos) + ' צְעָדִים שְׂמֹאלָה. הַמְשִׁיכִי לַתָּו.')
+        else label('גָּלַשְׁתְּ ' + (start - pos) + ' צְעָדִים שְׂמֹאלָה. הַמְשִׁיכִי לַשַּׁעַר.')
       }
       splash()
     }, time)
@@ -256,6 +264,7 @@ function ocean({ play, water }) {
   $('#waterHint').onclick = () => {
     if (locked || landed) return
     assisted = true
+    window.parent.zoeAssist?.()
     const n = goal - pos
     if (hint++ === 0)
       label(
@@ -265,7 +274,7 @@ function ocean({ play, water }) {
       )
     else {
       label(guide())
-      $('#shell').hidden = false
+      $('#gate').hidden = false
       $(
         '#moves [data-hop="' +
           (n > 0 ? 1 : n <= -6 && pos - 10 >= left ? -10 : -1) +
@@ -274,12 +283,21 @@ function ocean({ play, water }) {
     }
   }
   $('#launch').onclick = () => {
-    if (round === 4) {
+    if (round === 9) {
+      if (window.parent.zoeDone) {
+        window.parent.zoeDone()
+        return
+      }
       run++
       setup()
     } else setup(round + 1)
   }
   function key(e) {
+    if (e.key === 'ArrowUp' && !landed) {
+      e.preventDefault()
+      $('#waterHint').click()
+      return
+    }
     if (e.key === 'Enter' && landed) {
       $('#launch').click()
       return
@@ -292,8 +310,13 @@ function ocean({ play, water }) {
       return
     e.preventDefault()
     const n = { ArrowLeft: -10, ArrowDown: -1, ArrowRight: 1 }[e.key]
-    if (round === 0 && !$('#moves [data-hop="' + n + '"]')) {
-      label(guide())
+    if (!$('#moves [data-hop="' + n + '"]')) {
+      if (difficulty === 0 && pos !== start) {
+        label(guide())
+        return
+      }
+      label(pos < goal ? 'לַחֲצִי עַל הַחֵץ יָמִינָה.' : 'לַחֲצִי עַל הַחֵץ שְׂמֹאלָה.')
+      $('#moves button')?.classList.add('pulse')
       return
     }
     ride(n)
@@ -441,22 +464,45 @@ function speaker() {
     '"/></svg>'
 }
 speaker()
-const samples = {}
-function play(n) {
-  if (muted) return
-  const a = (samples[n] ??= new Audio(
-    '../preview-v2/piano/' + (60 + n) + '.mp3',
-  ))
-  a.currentTime = 0
-  a.play().catch(() => {})
+// Filtered noise creates a short wash of water with each jump.
+let context
+function play(kind) {
+  if (muted || !window.AudioContext) return
+  context ??= new AudioContext()
+  if (context.state === 'suspended') context.resume().catch(() => {})
+  const duration = kind === 'landing' ? 0.68 : kind === 'wave' ? 0.44 : 0.19
+  const audio = context.createBuffer(
+    1,
+    Math.floor(context.sampleRate * duration),
+    context.sampleRate,
+  )
+  const channel = audio.getChannelData(0)
+  for (let i = 0; i < channel.length; i++) channel[i] = Math.random() * 2 - 1
+  const wash = context.createBufferSource(),
+    filter = context.createBiquadFilter(),
+    vol = context.createGain(),
+    now = context.currentTime
+  wash.buffer = audio
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(2800, now)
+  filter.frequency.exponentialRampToValueAtTime(280, now + duration)
+  vol.gain.setValueAtTime(0, now)
+  vol.gain.linearRampToValueAtTime(0.16, now + 0.04)
+  vol.gain.exponentialRampToValueAtTime(0.001, now + duration)
+  wash.connect(filter).connect(vol).connect(context.destination)
+  wash.start()
 }
 sound.onclick = () => {
   muted = !muted
   speaker()
-  play(7)
+  play('spray')
 }
 const game = ocean({ play, water: makeWater(document.querySelector('#tide')) })
 document.onkeydown = (e) => {
+  if (e.key === 'Escape' && window.parent.zoeDone) {
+    window.parent.zoeDone()
+    return
+  }
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
   if (e.key === 'Enter' && document.activeElement.tagName === 'BUTTON') return
   game.key(e)
@@ -464,9 +510,11 @@ document.onkeydown = (e) => {
 fetch('rider.svg')
   .then((r) => r.text())
   .then((s) => {
-    document.querySelector('#surfer').innerHTML = s.replace(
-      /id="(arm|hair|board|eyes|foam)"/g,
-      'class="$1"',
-    )
+    document.querySelector('#surfer').innerHTML = dress(
+      s,
+      window.parent.zoeGear || { top: 0, head: 4, board: 8 },
+    ).replace(/id="(arm|hair|board|eyes|foam)"/g, 'class="$1"')
   })
-game.setup()
+game.setup(window.parent.zoeIndex?.() || 0)
+window.steer = (k) => game.key({ key: k, preventDefault() {} })
+window.parent.zoeReady?.(window)

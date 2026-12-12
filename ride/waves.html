@@ -1,0 +1,81 @@
+<!doctype html>
+<html dir="rtl" lang="he">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>מֵרוֹץ הַגַּלִּים • זוֹאִי</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="surf.css?v=10" />
+  </head>
+  <body class="surf">
+    <div id="ocean">
+      <canvas id="tide" aria-hidden="true"></canvas>
+      <div id="mission">
+        <div id="score" dir="ltr" aria-label="הַשְּׁעָרִים שֶׁעָבַרְתְּ"></div>
+        <div id="task" dir="ltr"></div>
+        <div id="guide" role="status"></div>
+      </div>
+      <button id="sound" aria-label="צְלִילִים"></button>
+      <button id="waterHint">✦ רֶמֶז</button>
+      <div id="rail"></div>
+      <div id="trail"></div>
+      <div id="boat">
+        <div id="surfer"></div>
+        <b id="now"></b>
+      </div>
+      <div id="gate" aria-hidden="true">
+        <svg viewBox="0 0 120 84">
+          <defs>
+            <linearGradient id="buoy">
+              <stop stop-color="#f23641" />
+              <stop offset=".35" stop-color="#ff9764" />
+              <stop offset="1" stop-color="#cc162f" />
+            </linearGradient>
+            <g id="post">
+              <ellipse
+                cx="0"
+                cy="72"
+                rx="18"
+                ry="4"
+                fill="#07527c"
+                stroke="#81ffff"
+                stroke-width="2"
+              />
+              <path d="M0 68V8" stroke="#212e54" stroke-width="6" />
+              <path d="M0 68V8" stroke="white" stroke-width="3" />
+              <path
+                d="M0 8L-23 15L0 25Z"
+                fill="#ff4633"
+                stroke="#fff"
+                stroke-width="2"
+              />
+              <path
+                d="M-6 45Q0 41 6 45L13 68Q0 75 -13 68Z"
+                fill="url(#buoy)"
+                stroke="#af2b30"
+                stroke-width="2"
+              />
+              <path d="M-8 51Q0 54 8 51L10 59Q0 62 -10 59Z" fill="white" />
+            </g>
+          </defs>
+          <use href="#post" x="26" />
+          <use href="#post" transform="translate(94) scale(-1,1)" />
+          <path
+            d="M60 26V54M50 46L60 56L70 46"
+            stroke="#ffec7d"
+            stroke-width="7"
+            stroke-linecap="round"
+            fill="none"
+          />
+          <path d="M60 79L54 68H66Z" fill="#fff38a" />
+        </svg>
+      </div>
+      <div id="spark"></div>
+      <div id="dock">
+        <div id="moves" dir="ltr"></div>
+        <button id="launch" hidden></button>
+      </div>
+    </div>
+    <script type="module" src="surf.js?v=10"></script>
+  </body>
+</html>

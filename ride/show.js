@@ -1,0 +1,933 @@
+import { items, figure } from './figure.js'
+import { clef } from '../preview-v2/clef.js'
+const $ = (s) => document.querySelector(s),
+  main = $('main')
+const art = await (await fetch('rider.svg')).text()
+const worlds = [
+  [
+    'מֵרוֹץ הַגַּלִּים',
+    'world-surf',
+    'דִּין סִדֵּר אֶת הַמְּצוֹפִים לְמִקְצֵה הַפְּתִיחָה.',
+    'מִקְצֵה הַגְּלִישָׁה מוּכָן!',
+  ],
+  [
+    'פַּארְק הַגְּלִישָׁה',
+    'world-skatepark',
+    'עִידוֹ בָּנָה רַמְפָּה לְפַעֲלוּל הַבָּא.',
+    'הַפַּעֲלוּל שֶׁלָּךְ נִכְנַס לַמּוֹפָע!',
+  ],
+  [
+    'חֲבֵרִים עַל אַרְבַּע',
+    'world-petshop',
+    'לִפְנֵי הַחֲזָרָה מַאֲכִילִים אֶת הַגּוּרִים שֶׁל שָׁיָה.',
+    'הַגּוּרִים שְׂבֵעִים וּמוּכָנִים לַחֲזָרָה!',
+  ],
+  [
+    'דּוּכַן הַחוֹף',
+    'world-bakery',
+    'דּוֹדָה חֶדְוָה פָּתְחָה דּוּכַן לַקָּהָל.',
+    'הַכִּבּוּד לַקָּהָל מוּכָן!',
+  ],
+  [
+    'בָּמַת הַהִתְעַמְּלוּת',
+    'world-ramps',
+    'אִמָּא נֶטַע פָּרְשָׂה מִזְרָן. זְמַן לְגַלְגַּלּוֹנִים!',
+    'הַמַּסְלוּל שֶׁלָּךְ מוּכָן לַבָּמָה!',
+  ],
+  [
+    'רַחֲבַת הָרִקּוּד',
+    'world-dancefloor',
+    'טַל מְחַכָּה לָךְ לַחֲזָרָה אַחֲרוֹנָה.',
+    'הָרִקּוּד שֶׁלָּכֶן מוּכָן!',
+  ],
+  [
+    'עוֹלַם הַמַּנְגִּינוֹת',
+    'world-music',
+    'אַבָּא חֵן עַל הַגִּיטָרָה. אַתְּ עַל הַפְּסַנְתֵּר!',
+    'מַנְגִּינַת הַסִּיּוּם מוּכָנָה!',
+  ],
+]
+let gear = (window.zoeGear = { top: 0, head: 4, board: 8 }),
+  owned = new Set([0, 4, 8]),
+  coins = 0,
+  pts = 0,
+  stars = 0
+let completed = new Set(),
+  wins = new Set(),
+  idx = 0,
+  screen = '',
+  level = 0,
+  locked = false,
+  epoch = 0,
+  handler,
+  keys,
+  hints,
+  h,
+  played = [],
+  routine = []
+const progress = worlds.map(() => ({ stage: 0, count: 0, help: false }))
+let cursor = 0,
+  queue = [],
+  variation = 0
+function mark() {
+  progress[idx].help = true
+}
+function finish() {
+  const track = progress[idx],
+    fresh = prize(track.count, track.help)
+  if (!track.help) track.stage = Math.min(9, track.stage + 1)
+  track.help = false
+  track.count++
+  if (track.count >= 10) completed.add(idx)
+  return fresh
+}
+function wrong(text) {
+  mark()
+  say(text)
+}
+
+const actor = (kind = 'stand', outfit = gear) => figure(art, outfit, kind)
+const range = (n) => Array.from({ length: n }, (_, i) => i)
+const button = (k, t, c = '') =>
+  '<button class="' + c + '" data-k="' + k + '">' + t + '</button>'
+const image = (n) => '<img src="pics/' + n + '.webp" alt="">'
+const wait = (ms, fn) => {
+  const e = epoch
+  setTimeout(() => {
+    if (epoch === e) fn()
+  }, ms)
+}
+function wallet() {
+  $('#wallet').innerHTML =
+    '<span>★ ' +
+    stars +
+    '</span><span>' +
+    pts +
+    ' נְקֻדּוֹת</span><span><img src="../preview-v2/art/obj-coin-hud.webp" alt="מַטְבְּעוֹת">' +
+    coins +
+    '</span>'
+}
+function view(name, content) {
+  main.className = ''
+  epoch++
+  locked = false
+  h = 0
+  keys = handler = null
+  screen = name
+  document.body.className = name
+  main.innerHTML = content
+  $('#back').hidden = name === 'map'
+  $('#closet').hidden = name !== 'map'
+  wallet()
+}
+function prize(n, help = false) {
+  let key = idx + '-' + n
+  if (wins.has(key)) return false
+  wins.add(key)
+  stars++
+  pts += 100
+  coins += 5
+  wallet()
+  $('#wallet').animate(
+    [{ transform: 'scale(1.14)' }, { transform: 'scale(1)' }],
+    400,
+  )
+  return true
+}
+function map() {
+  const coords = [
+    [86, 62],
+    [74, 31],
+    [59, 58],
+    [46, 28],
+    [33, 59],
+    [19, 31],
+    [10, 64],
+  ]
+  let first = worlds.findIndex((_, i) => !completed.has(i))
+  view(
+    'map',
+    '<h1>הַמּוֹפָע שֶׁל זוֹאִי</h1><div id="islands"><svg viewBox="0 0 1000 400" preserveAspectRatio="none"><path d="M860 248 Q820 121 740 124 T590 232 Q520 250 460 112 Q400 128 330 236 Q264 240 190 124 Q114 126 100 256" fill="none" stroke="#fff7c7" stroke-width="6" stroke-dasharray="7 14" stroke-linecap="round"/></svg>' +
+      worlds
+        .map(
+          ([title, pic], i) =>
+            '<button data-k="w' +
+            i +
+            '" class="island ' +
+            (completed.has(i) ? 'ready' : first === i ? 'selected' : '') +
+            '" style="left:' +
+            coords[i][0] +
+            '%;top:' +
+            coords[i][1] +
+            '%">' +
+            image(pic) +
+            '<i>' +
+            (completed.has(i) ? '✓' : i + 1) +
+            '</i><b>' +
+            title +
+            '</b><small>' +
+            '★ ' +
+            Math.min(10, progress[i].count) +
+            '/10' +
+            '</small></button>',
+        )
+        .join('') +
+      '</div><footer><div class="host">' +
+      actor() +
+      '</div><p>' +
+      (first === -1
+        ? 'כֻּלָּם כָּאן. הַמּוֹפָע מַתְחִיל!'
+        : completed.size
+          ? worlds[first][2]
+          : 'הָעֶרֶב נוֹפִיעַ עַל הַחוֹף! זוֹאִי, בַּחֲרִי אֵיפֹה לְהַתְחִיל.') +
+      '</p>' +
+      button(
+        'next',
+        first === -1 ? 'לַמּוֹפָע ✦' : completed.size ? 'הַמְשִׁיכִי ←' : 'לַיָּם ←',
+        'gold',
+      ) +
+      '</footer>',
+  )
+
+  cursor =
+    first === -1
+      ? idx
+      : progress[idx].count && !completed.has(idx)
+        ? idx
+        : first
+  const host = $('.host')
+  $('#islands').append(host)
+  function select(i, speak = true) {
+    cursor = (i + 7) % 7
+    const [x, y] = coords[cursor]
+    host.style.left = x + '%'
+    host.style.top = y + '%'
+    document
+      .querySelectorAll('.island')
+      .forEach((el, j) => el.classList.toggle('selected', j === cursor))
+    if (speak) {
+      $('footer p').textContent = worlds[cursor][2]
+      $('footer button').textContent = 'כְּנִיסָה ←'
+    }
+  }
+  select(cursor, false)
+  if (progress[cursor].count && first !== -1) {
+    select(cursor, true)
+    $('footer button').textContent = 'הַמְשִׁיכִי ←'
+  }
+  let finaleReady = first === -1
+  handler = (k) => {
+    if (k === 'next' && finaleReady) return finale()
+    if (k === 'next') return openWorld(cursor)
+    const n = +k.slice(1)
+    select(n)
+    locked = true
+    wait(320, () => openWorld(n))
+  }
+  keys = (k) => {
+    if (k === 'Enter' && document.activeElement !== $('#closet')) {
+      handler('next')
+      return true
+    }
+    const delta = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: 1, ArrowDown: -1 }[k]
+    if (!delta) return false
+    document.activeElement.blur()
+    finaleReady = false
+    select(cursor + delta)
+    return true
+  }
+}
+function closet() {
+  let preview = { ...gear },
+    chosen = null
+  view(
+    'closet',
+    '<div class="mirror"></div><div id="rack"><h2>הָאָרוֹן שֶׁל זוֹאִי</h2><div id="items"></div><p role="status"></p><div id="buy"></div></div>',
+  )
+  function show(message) {
+    $('.mirror').innerHTML = actor('surf', preview)
+    $('#items').innerHTML = items
+      .map(([slot, n, title, c, color], i) =>
+        button(
+          'i' + i,
+          (color ? '<i style="background:' + color + '"></i>' : '') +
+            n +
+            '<small>' +
+            (gear[slot] === i ? '✓' : owned.has(i) ? 'שֶׁלִּי' : c + ' 🪙') +
+            '</small>',
+          chosen === i ? 'picked' : '',
+        ),
+      )
+      .join('')
+    $('#rack p').textContent = message || 'בַּחֲרִי פְּרִיט לִמְדִידָה.'
+    $('#buy').innerHTML =
+      chosen === null
+        ? ''
+        : button(
+            'buy',
+            owned.has(chosen)
+              ? chosen === 7 && gear.face === 7
+                ? 'הָסִירִי'
+                : 'לִבְשִׁי'
+              : 'קְנִי בְּ־' + items[chosen][3] + ' מַטְבְּעוֹת',
+            'gold',
+          )
+  }
+  show()
+  handler = (k) => {
+    if (k === 'buy') {
+      const [slot, n, title, cost] = items[chosen]
+      if (!owned.has(chosen) && coins < cost)
+        return show(
+          'חֲסֵרִים לָךְ ' + (cost - coins) + ' מַטְבְּעוֹת. בְּכָל מְשִׂימָה חֲדָשָׁה מַרְוִיחִים 5.',
+        )
+      if (!owned.has(chosen)) {
+        coins -= cost
+        owned.add(chosen)
+        wallet()
+      }
+      if (chosen === 7 && gear.face === 7) delete gear.face
+      else gear[slot] = chosen
+      preview = { ...gear }
+      chosen = null
+      show('הִנֵּה הַמַּרְאֶה הֶחָדָשׁ שֶׁלָּךְ!')
+      return
+    }
+    chosen = +k.slice(1)
+    let item = items[chosen]
+    preview = { ...gear, [item[0]]: chosen }
+    show(item[2])
+  }
+}
+$('#back').onclick = map
+$('#closet').onclick = closet
+main.onclick = (e) => {
+  const el = e.target.closest('[data-k]')
+  if (!locked && el) handler?.(el.dataset.k)
+}
+document.onkeydown = (e) => {
+  if (e.key === 'Escape') return map()
+  if (e.repeat || locked) return
+  if (screen === 'waves' && (e.key.startsWith('Arrow') || e.key === 'Enter')) {
+    e.preventDefault()
+    const child = $('iframe').contentWindow
+    if (child.steer) child.steer(e.key)
+    else queue.push(e.key)
+    return
+  }
+  if (keys && keys(e.key)) {
+    e.preventDefault()
+    return
+  }
+  if (e.key === 'Enter' && $('#foot [data-k=next]')) {
+    e.preventDefault()
+    handler('next')
+    return
+  }
+  if (!e.key.startsWith('Arrow')) return
+  const choices = [
+    ...main.querySelectorAll(
+      '#spares button,#till button,#animals button,.actions button,#keys button,#items button,#buy button,#foot [data-k=next],.finale button',
+    ),
+  ].sort(
+    (a, b) =>
+      Math.round((a.offsetTop - b.offsetTop) / 80) ||
+      a.getBoundingClientRect().left - b.getBoundingClientRect().left,
+  )
+  if (!choices.length) return
+  const i = choices.indexOf(document.activeElement),
+    dir = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1
+  choices[i < 0 ? 0 : (i + dir + choices.length) % choices.length].focus()
+  e.preventDefault()
+}
+function openWorld(i) {
+  idx = i
+  level = progress[i].stage
+  variation = (progress[i].count - level) % 10
+  if (!i) {
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=10"></iframe>')
+    queue = []
+    $('iframe').focus()
+    return
+  }
+  game()
+}
+window.zoeWave = (n, a) => {
+  if (screen === 'waves') {
+    if (a) mark()
+    finish()
+  }
+}
+window.zoeAssist = mark
+window.zoeStage = () => progress[0].stage
+window.zoeCount = () => progress[0].count
+window.zoeIndex = () => progress[0].count % 10
+window.zoeDone = map
+window.zoeReady = (child) => {
+  if (screen !== 'waves' || $('iframe').contentWindow !== child) return
+  child.focus()
+  if (queue.length) child.steer(queue[0])
+  queue = []
+}
+function say(t) {
+  $('#prompt').textContent = t
+}
+function scene(q, content, guide) {
+  view(
+    'activity',
+    '<h2 id="prompt" role="status"></h2><div id="game">' +
+      content +
+      '</div><div id="foot">' +
+      button('hint', '✦ רֶמֶז') +
+      '<span dir="rtl">רָמָה ' +
+      (level + 1) +
+      '　<bdi dir="ltr">★ ' +
+      (progress[idx].count % 10) +
+      '/10</bdi></span>' +
+      button('reset', '↶') +
+      '</div>',
+  )
+  main.style.setProperty('--bg', 'url(pics/' + worlds[idx][1] + '.webp)')
+  say(q)
+  hints = guide
+}
+function game() {
+  ;[null, skate, pets, market, gym, dance, piano][idx]()
+  const act = handler
+  handler = (k) => {
+    if (k === 'hint') {
+      mark()
+      return say(hints[Math.min(h++, 1)])
+    }
+    if (k === 'reset') {
+      let keep = h
+      game()
+      h = keep
+      return
+    }
+    act(k)
+  }
+}
+function win(text) {
+  if (locked) return
+  locked = true
+  let fresh = finish()
+  const done = progress[idx].count % 10 === 0
+  say(text)
+  $('#foot').innerHTML =
+    '<span class="winnings">' +
+    (fresh ? '★ +1　🪙 +5' : 'יָפֶה, זוֹאִי!') +
+    '</span>'
+  main.classList.add('won')
+  wait(800, () => {
+    locked = false
+    keys = null
+    $('#foot').innerHTML = button('next', done ? 'לַמַּפָּה ←' : 'הַמְשִׁיכִי ←', 'gold')
+    if (done) say(worlds[idx][3])
+    handler = (k) => {
+      if (k === 'next') {
+        main.classList.remove('won')
+        if (done) map()
+        else openWorld(idx)
+      }
+    }
+  })
+}
+function skate() {
+  const base = [12, 15, 23, 50, 53, 96, 105, 195, 275, 365][level] + variation,
+    step = [2, 5, 10, -5, 10, -10, 20, 10, 25, -15][level]
+  let p = 0
+  const nums = range(6).map((i) => base + i * step)
+  const choices = range(3).map(
+    (i) => nums[3] + (((i + level) % 3) - 1) * (level < 2 ? 5 : 10),
+  )
+  scene(
+    'גַּלִּי אֶת גֹּדֶל הַקְּפִיצָה. לַחֲצִי עַל הָרַמְפָּה הַבָּאָה.',
+    '<div id="park" dir="ltr"><div id="skater">' +
+      actor('skate') +
+      '</div>' +
+      range(5)
+        .map((i) => button('r' + i, i < 3 ? nums[i] : '?', 'ramp'))
+        .join('') +
+      '</div><div id="spares" dir="ltr"></div>',
+    ['הַשְׁוִי בֵּין שְׁתֵּי הָרַמְפּוֹת הָרִאשׁוֹנוֹת.', 'כָּל קְפִיצָה מְשַׁנָּה אֶת הַמִּסְפָּר בְּאוֹתָהּ כַּמּוּת.'],
+  )
+  function roll() {
+    p++
+    locked = true
+    const el = $('#skater')
+    el.style.left = 10 + 20 * p + '%'
+    el.animate(
+      [
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(-15vh) rotate(-18deg)', offset: 0.48 },
+        { transform: 'translateY(0)' },
+      ],
+      550,
+    )
+    wait(560, () => {
+      locked = false
+      if (p === 4) return win(nums.slice(0, 5).join(' · '))
+      if (p >= 2) {
+        say('הַחְלִיקִי לָרַמְפָּה הַמַּתְאִימָה.')
+        $('#spares').innerHTML = choices
+          .map((n) => button(n + (p - 2) * step, n + (p - 2) * step, 'gold'))
+          .join('')
+      } else say('הַמְשִׁיכִי לָרַמְפָּה הַבָּאָה.')
+    })
+  }
+  handler = (k) => {
+    if (k.startsWith('r')) {
+      if (+k.slice(1) === p + 1 && p < 2) roll()
+      else say(p >= 2 ? 'בַּחֲרִי מִסְפָּר מִלְּמַטָּה.' : 'לַחֲצִי עַל ' + nums[p + 1] + '.')
+      return
+    }
+    if (+k !== nums[p + 1]) {
+      mark()
+      h++
+      say('בִּדְקִי אֶת הַמֶּרְחָק בֵּין ' + nums[p - 1] + ' לְ־' + nums[p] + '.')
+      return
+    }
+    $('#spares').innerHTML = ''
+    $('[data-k=r' + (p + 1) + ']').textContent = k
+    roll()
+  }
+  keys = (k) => {
+    if (k.startsWith('Arrow') && p < 2) {
+      roll()
+      return true
+    }
+  }
+}
+function pets() {
+  const count = [2, 2, 3, 3, 4, 5, 4, 5, 6, 6][level],
+    each = [2, 3, 3, 4, 4, 4, 6, 6, 7, 8][level] + (variation % 3),
+    total = each * count
+  let portions = range(count).map(() => 0),
+    remaining = total
+  scene(
+    'חַלְּקִי אֶת כָּל הַחֲטִיפִים שָׁוֶה בְּשָׁוֶה. לַחֲצִי עַל קְעָרָה.',
+    '<div id="treats"></div><div id="animals">' +
+      portions
+        .map(
+          (_, i) =>
+            '<div>' +
+            image(i % 2 ? 'obj-kitten' : 'obj-puppy') +
+            button(i, '', 'bowl') +
+            '</div>',
+        )
+        .join('') +
+      '</div><div class="actions">' +
+      button('all', 'אֶחָד לְכָל גּוּר', 'gold') +
+      button('double', 'שְׁנַיִם לְכָל גּוּר') +
+      '</div>',
+    ['הַתְחִילִי בְּסִבּוּב אֶחָד לְכֻלָּם.', 'בְּכָל סִבּוּב מָלֵא יוֹרְדִים ' + count + ' חֲטִיפִים.'],
+  )
+  function draw() {
+    $('#treats').innerHTML = image('obj-cookie') + ' × ' + remaining
+    portions.forEach((n, i) => ($('[data-k="' + i + '"]').textContent = n))
+  }
+  draw()
+  handler = (k) => {
+    let size = k === 'double' ? 2 : 1,
+      group = k === 'double' || k === 'all'
+    if (remaining < (group ? count : 1) * size) {
+      say('נִשְׁאֲרוּ פָּחוֹת. נַסִּי סִבּוּב קָטָן יוֹתֵר.')
+      return
+    }
+    portions.forEach((n, i) => {
+      if (group || +k === i) {
+        portions[i] += size
+        remaining -= size
+        $('.bowl[data-k="' + i + '"]').previousElementSibling.animate(
+          [
+            { transform: 'translateY(0)' },
+            { transform: 'translateY(-20%)' },
+            { transform: 'translateY(0)' },
+          ],
+          330,
+        )
+      }
+    })
+    draw()
+    if (remaining === 0) {
+      if (portions.every((n) => n === each))
+        return win(total + ' ÷ ' + count + ' = ' + each)
+      mark()
+      h++
+      remaining = portions.reduce((a, n) => a + Math.max(0, n - each), 0)
+      portions = portions.map((n) => Math.min(n, each))
+      draw()
+      say('הֶחְזַרְתִּי אֶת הַתּוֹסֶפֶת. הַשְׁלִימִי אֶת הַקְּעָרוֹת הָרֵיקוֹת יוֹתֵר.')
+    }
+  }
+}
+function market() {
+  const trays = [2, 2, 3, 3, 4, 3, 4, 4, 5, 5][level],
+    qty = [2, 3, 3, 4, 4, 5, 6, 7, 7, 9][level],
+    price = [7, 12, 14, 23, 26, 34, 42, 57, 67, 78][level] - (variation % 5),
+    cash = [10, 20, 20, 30, 30, 50, 50, 80, 100, 100][level]
+  let packs = 0,
+    paid = false,
+    change = 0
+  scene(
+    'הַזְמָנָה לְדִין: ' + trays + ' מַגָּשִׁים, ' + qty + ' עוּגִיּוֹת בְּכָל מַגָּשׁ.',
+    '<div class="counter"><div id="order"></div><div id="till"></div></div>',
+    ['בְּכָל מַגָּשׁ אוֹתוֹ מִסְפַּר עוּגִיּוֹת.', 'כְּדֵי לָתֵת עֹדֶף, הַשְׁלִימִי מֵהַמְּחִיר לַסְּכוּם שֶׁדִּין שִׁלֵּם.'],
+  )
+  function fill() {
+    $('#order').innerHTML = range(trays)
+      .map(
+        (_, i) =>
+          '<div class="tray">' +
+          range(qty)
+            .map((_, j) =>
+              i * qty + j < packs ? image('obj-cookie') : '<i></i>',
+            )
+            .join('') +
+          '</div>',
+      )
+      .join('')
+    $('#till').innerHTML =
+      button('one', '+1') +
+      (qty === 3 ? '' : button('three', '+3')) +
+      button('batch', '+' + qty, 'gold') +
+      '<b>' +
+      packs +
+      '</b>'
+  }
+  fill()
+  function pay() {
+    $('#order').innerHTML =
+      '<div class="bill">₪' +
+      price +
+      '<small>מְחִיר</small></div><div class="bill">₪' +
+      cash +
+      '<small>דִּין שִׁלֵּם</small></div>'
+    $('#till').innerHTML =
+      [10, 5, 2, 1].map((n) => button(n, n, 'cash')).join('') +
+      '<b>עֹדֶף ₪' +
+      change +
+      '</b>'
+  }
+  handler = (k) => {
+    if (!paid) {
+      let n = k === 'one' ? 1 : k === 'three' ? 3 : qty
+      if (packs + n > trays * qty) return wrong('אֵין מָקוֹם לְכוּלָּן. הוֹסִיפִי פָּחוֹת.')
+      packs += n
+      fill()
+      if (packs === trays * qty) {
+        paid = true
+        locked = true
+        say(trays + ' × ' + qty + ' = ' + packs)
+        wait(850, () => {
+          locked = false
+          pay()
+          say('תְּנִי לְדִין עֹדֶף בַּמַּטְבְּעוֹת.')
+          hints = [
+            'הַתְחִילִי בַּמְּחִיר וְהוֹסִיפִי עוֹד עַד שֶׁתַּגִּיעִי לַתַּשְׁלוּם.',
+            price + ' + ? = ' + cash,
+          ]
+        })
+      }
+      return
+    }
+    if (price + change + Number(k) > cash) {
+      mark()
+      h++
+      return say('זֶה יוֹתֵר מִדַּי. נַסִּי מַטְבֵּעַ קָטָן יוֹתֵר.')
+    }
+    change += Number(k)
+    pay()
+    if (price + change === cash) win(cash + ' − ' + price + ' = ' + change)
+    else say('יַחַד עִם הָעֹדֶף הִגַּעְתְּ לְ־' + (price + change) + '. הַמְשִׁיכִי.')
+  }
+}
+function gym() {
+  const length = [4, 6, 8, 8, 10, 12, 12, 14, 16, 18][level],
+    origin = [0, 6, 21, 27][
+      (variation + (level === 3 || level === 6 ? 1 : 0)) % 4
+    ]
+  let path = [origin]
+  scene(
+    'צַיְּרִי מַסְלוּל סָגוּר שֶׁל ' + length + ' צְעָדִים בַּחִצִּים אוֹ בִּלְחִיצָה.',
+    '<div id="mat" dir="ltr"><svg viewBox="0 0 600 300" preserveAspectRatio="none"><polyline id="cord" fill="none" stroke="#ff557d" stroke-linejoin="round" stroke-width="9"/></svg>' +
+      range(28)
+        .map(
+          (i) =>
+            '<button data-k="' +
+            i +
+            '" style="left:' +
+            ((i % 7) / 6) * 100 +
+            '%;top:' +
+            (Math.floor(i / 7) / 3) * 100 +
+            '%">' +
+            (i === origin ? '★' : '') +
+            '</button>',
+        )
+        .join('') +
+      '<div id="acro">' +
+      actor() +
+      '</div></div><div class="actions">' +
+      button('undo', '↶ צַעַד אֶחָד') +
+      '<b id="meters"></b></div>',
+    ['חַזְרִי אֶל הַכּוֹכָב בַּצַּעַד הָאַחֲרוֹן.', 'נַסִּי מַלְבֵּן. כָּל שְׁתֵּי צְלָעוֹת נֶגְדִּיּוֹת שָׁווֹת.'],
+  )
+  const dist = (i, j) =>
+    Math.abs((i % 7) - (j % 7)) +
+    Math.abs(Math.floor(i / 7) - Math.floor(j / 7))
+  function paint() {
+    const n = path.at(-1)
+    $('#cord').setAttribute(
+      'points',
+      path.map((i) => (i % 7) * 100 + ',' + Math.floor(i / 7) * 100).join(' '),
+    )
+    $('#acro').style.left = ((n % 7) / 6) * 100 + '%'
+    $('#acro').style.top = (Math.floor(n / 7) / 3) * 100 + '%'
+    $('#meters').textContent = 'נִשְׁאֲרוּ ' + (length - path.length + 1) + ' צְעָדִים'
+    document
+      .querySelectorAll('#mat button')
+      .forEach((el, i) =>
+        el.classList.toggle(
+          'possible',
+          dist(i, n) === 1 &&
+            (!path.includes(i) || (i === origin && path.length === length)),
+        ),
+      )
+  }
+  paint()
+  handler = (k) => {
+    if (k === 'undo') {
+      if (path.length > 1) path.pop()
+      paint()
+      return
+    }
+    let i = +k,
+      p = path.at(-1)
+    if (i < 0 || i >= 28 || dist(i, p) !== 1)
+      return wrong('לַחֲצִי עַל נְקֻדָּה סְמוּכָה.')
+    if (i === origin && path.length !== length)
+      return wrong('נִשְׁאֲרוּ עוֹד צְעָדִים לִפְנֵי הַסִּיּוּם.')
+    if (i !== origin && path.includes(i))
+      return wrong('כָּאן כְּבָר עָבַרְתְּ. נַסִּי כִּוּוּן אַחֵר.')
+    if (dist(i, origin) > length - path.length)
+      return wrong('לֹא יִשָּׁאֲרוּ מַסְפִּיק צְעָדִים לַחֲזָרָה. נַסִּי לָשׁוּב צַעַד אֶחָד.')
+    path.push(i)
+    paint()
+    $('#acro svg').animate(
+      [
+        { transform: 'rotate(0)' },
+        { transform: 'rotate(' + (p > i ? '-' : '') + '360deg)' },
+      ],
+      360,
+    )
+    if (i === origin) win('סָגַרְתְּ מַסְלוּל בְּהֶקֵּף שֶׁל ' + length + ' צְעָדִים!')
+  }
+  keys = (k) => {
+    const m = { ArrowUp: -7, ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1 }
+    if (k in m) {
+      handler(path.at(-1) + m[k])
+      return true
+    }
+  }
+}
+function perform(n) {
+  const el = $('.performer')
+  if (!el) return
+  const poses = [
+    'translate(-24%,0) rotate(-22deg)',
+    'translateY(-30%) rotate(15deg)',
+    'rotate(360deg)',
+    'translate(24%,0) rotate(22deg)',
+  ]
+  el.animate(
+    [
+      { transform: 'none' },
+      { transform: poses[n], offset: 0.6 },
+      { transform: n === 2 ? 'rotate(360deg)' : 'none' },
+    ],
+    460,
+  )
+}
+const arrows = ['←', '↑', '↓', '→']
+function dance() {
+  const pattern = [
+    [0, 3],
+    [1, 2],
+    [0, 1, 3],
+    [1, 1, 2],
+    [0, 2, 1, 3],
+    [3, 2, 0, 1, 1],
+    [0, 0, 3, 1, 2],
+    [1, 0, 3, 2, 0, 1],
+    [3, 1, 2, 3, 2, 0, 1],
+    [3, 2, 1, 0, 1, 1, 3, 0],
+  ][level].map((n) => (n + variation) % 4)
+  let moves = []
+  scene(
+    'חִזְרִי עַל הָרִקּוּד פַּעֲמַיִם לְפִי הַחִצִּים.',
+    '<div id="pattern" dir="ltr"></div><div class="performer">' +
+      actor() +
+      '</div><div class="actions" dir="ltr">' +
+      arrows.map((a, i) => button(i, a, 'gold')).join('') +
+      '</div>',
+    ['זַהִי אֶת הַקְּבוּצָה שֶׁחוֹזֶרֶת.', 'אַחֲרֵי הַצַּעַד הָאַחֲרוֹן חִזְרִי לָרִאשׁוֹן.'],
+  )
+  function paint() {
+    $('#pattern').innerHTML = pattern
+      .map(
+        (n, i) =>
+          '<b class="' +
+          (moves.length % pattern.length === i ? 'beat' : '') +
+          '">' +
+          (moves.length >= pattern.length &&
+          level > 0 &&
+          i >= moves.length % pattern.length
+            ? '?'
+            : arrows[n]) +
+          '</b>',
+      )
+      .join('')
+  }
+  paint()
+  handler = (k) => {
+    let n = +k
+    if (pattern[moves.length % pattern.length] !== n) {
+      mark()
+      h++
+      say('נַסִּי שׁוּב מֵהַצַּעַד הַמֻּדְגָּשׁ.')
+      $('.beat').textContent = arrows[pattern[moves.length % pattern.length]]
+      return
+    }
+    moves.push(n)
+    perform(n)
+    paint()
+    if (moves.length === pattern.length) say('וְעַכְשָׁיו עוֹד פַּעַם מֵהַהַתְחָלָה!')
+    if (moves.length === pattern.length * 2) {
+      routine = moves.slice()
+      win('רָקַדְתְּ ' + moves.length + ' צְעָדִים בִּשְׁתֵּי חֲזָרוֹת!')
+    }
+  }
+  keys = (k) => {
+    let i = ['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'].indexOf(k)
+    if (i >= 0) {
+      handler(i)
+      return true
+    }
+  }
+}
+const samples = {}
+function tone(n) {
+  const a = (samples[n] ??= new Audio(
+    '../preview-v2/piano/' + (60 + n) + '.mp3',
+  ))
+  a.currentTime = 0
+  a.play().catch(() => {})
+}
+function piano() {
+  const pairs = [
+    [0, 2],
+    [4, 5],
+    [7, 9],
+    [2, 4],
+    [11, 12],
+    [5, 7],
+    [9, 12],
+    [4, 7],
+    [5, 9],
+    [0, 4],
+  ]
+  const delta = pairs[level][1] - pairs[level][0],
+    available = [0, 2, 4, 5, 7, 9, 11].filter((n) => n + delta <= 12)
+  const from =
+      available[
+        (available.indexOf(pairs[level][0]) + variation) % available.length
+      ],
+    to = from + delta
+  let first = false
+  const white = [0, 2, 4, 5, 7, 9, 11, 12],
+    labels = ['דּוֹ', 'רֶה', 'מִי', 'פָה', 'סוֹל', 'לָה', 'סִי', 'דּוֹ'],
+    y = 96 - white.indexOf(from) * 6
+  scene(
+    'נַגְּנִי אֶת הַתָּו שֶׁעַל הַחַמְשָׁה.',
+    '<svg id="staff" viewBox="0 0 400 120">' +
+      range(5)
+        .map(
+          (i) => '<path stroke="#142344" d="M12 ' + (36 + i * 12) + 'h376"/>',
+        )
+        .join('') +
+      '<path transform="translate(24 80) scale(.055 -.055)" d="' +
+      clef +
+      '"/>' +
+      (from === 0 ? '<path stroke="black" d="M184 96H216"/>' : '') +
+      '<ellipse cx="200" cy="' +
+      y +
+      '" rx="9" ry="6"/><path stroke="black" stroke-width="3" d="M208 ' +
+      y +
+      'v-38"/></svg><div id="keys" dir="ltr">' +
+      white.map((n, i) => button(n, labels[i])).join('') +
+      [1, 3, 6, 8, 10]
+        .map(
+          (n) =>
+            '<button class="black" data-k="' +
+            n +
+            '" style="left:' +
+            (white.indexOf(n - 1) + 1) * 12.5 +
+            '%"></button>',
+        )
+        .join('') +
+      '</div>' +
+      button('hear', '♫ הַקְשִׁיבִי'),
+    ['הַקְשִׁיבִי וְחַפְּשִׂי אֶת הַצְּלִיל.', 'בֵּין כָּל שְׁנֵי קְלִידִים סְמוּכִים יֵשׁ חֲצִי טוֹן.'],
+  )
+  handler = (k) => {
+    if (k === 'hear') return tone(from)
+    let n = +k
+    tone(n)
+    if (!first && n === from) {
+      first = true
+      $('[data-k="' + n + '"]').classList.add('pressed')
+      say(
+        'עֲלִי ' +
+          ['', 'חֲצִי טוֹן', 'טוֹן שָׁלֵם', 'טוֹן וָחֵצִי', 'שְׁנֵי טוֹנִים'][to - from] +
+          ' יָמִינָה.',
+      )
+      return
+    }
+    if (first && n === to) {
+      $('[data-k="' + n + '"]').classList.add('pressed')
+      played.push(from, to)
+      win('הַמֶּרְחָק בַּחֲצָאֵי טוֹן: ' + (to - from))
+      return
+    }
+    mark()
+    h++
+    say(
+      first
+        ? n < to
+          ? 'עוֹד קְצָת יָמִינָה.'
+          : 'עָבַרְתְּ אֶת הַצְּלִיל. חִזְרִי שְׂמֹאלָה.'
+        : 'הַקְשִׁיבִי לַצְּלִיל וְנַסִּי שׁוּב.',
+    )
+  }
+}
+function finale() {
+  view(
+    'finale',
+    '<h1>הַמּוֹפָע שֶׁל זוֹאִי</h1><div class="performer">' +
+      actor() +
+      '</div><div class="audience">' +
+      image('obj-kitten') +
+      image('obj-puppy') +
+      '</div>' +
+      button('again', 'עוֹד פַּעַם', 'gold'),
+  )
+  played.slice(-10).forEach((n, i) =>
+    wait(i * 520, () => {
+      tone(n)
+      perform(routine[i % routine.length])
+    }),
+  )
+  handler = finale
+}
+map()

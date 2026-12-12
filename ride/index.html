@@ -1,42 +1,19 @@
 <!doctype html>
-<html dir="rtl" lang="he">
+<html lang="he" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>גַּלֵּי הַקֶּצֶב • זוֹאִי</title>
+    <title>הַמּוֹפָע שֶׁל זוֹאִי</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="surf.css?v=3" />
+    <link rel="stylesheet" href="show.css?v=10" />
   </head>
-  <body class="surf">
-    <div id="ocean">
-      <canvas id="tide" aria-hidden="true"></canvas>
-      <div id="mission">
-        <div id="score" dir="ltr" aria-label="הַתָּוִים שֶׁאָסַפְתְּ"></div>
-        <div id="task" dir="ltr"></div>
-        <div id="guide" role="status"></div>
-      </div>
-      <button id="sound" aria-label="צְלִילִים"></button>
-      <button id="waterHint">✦ רֶמֶז</button>
-      <div id="rail"></div>
-      <div id="trail"></div>
-      <div id="boat">
-        <div id="surfer"></div>
-        <b id="now"></b>
-      </div>
-      <div id="shell">
-        <svg viewBox="0 0 60 60" aria-hidden="true">
-          <path
-            fill="#86320d"
-            d="M26 14l18-5v12l-12 3v16c0 11-22 15-22 3 0-7 10-12 16-9z"
-          />
-        </svg>
-      </div>
-      <div id="spark"></div>
-      <div id="dock">
-        <div id="moves" dir="ltr"></div>
-        <button id="launch" hidden></button>
-      </div>
-    </div>
-    <script type="module" src="surf.js?v=3"></script>
+  <body>
+    <header>
+      <button id="back" hidden>→ לַמַּפָּה</button
+      ><button id="closet">♕ הָאָרוֹן שֶׁלִּי</button>
+      <div id="wallet"></div>
+    </header>
+    <main></main>
+    <script type="module" src="show.js?v=10"></script>
   </body>
 </html>
