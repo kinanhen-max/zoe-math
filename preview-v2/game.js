@@ -1,9 +1,10 @@
 import { fox } from './fox.js'
-import { chapters, rows, bonus, trail } from './stories.js'
+import { chapters, rows, bonus, trail } from './stories.js?v=wave3'
 const $ = (s) => document.querySelector(s),
   app = $('main'),
   world = $('#world'),
   key = 'zoe-wave-1'
+const testing = new URLSearchParams(location.search).get('test') === '1'
 const state = {
   level: 0,
   steps: [0, 0, 0, 0, 0, 0],
@@ -15,9 +16,10 @@ const state = {
   mute: false,
 }
 try {
-  Object.assign(state, JSON.parse(localStorage.getItem(key)))
+  if (!testing) Object.assign(state, JSON.parse(localStorage.getItem(key)))
 } catch {}
 const save = () => {
+  if(testing) return
   try {
     localStorage.setItem(key, JSON.stringify(state))
   } catch {
@@ -385,7 +387,6 @@ let row,
   marked,
   guide,
   delta,
-  selected,
   miss,
   split
 function puzzle(second = false) {
@@ -402,7 +403,6 @@ function puzzle(second = false) {
   miss = 0
   guide = false
   split = false
-  selected = false
   const small = Math.max(a, expected) <= 20
   view(
     'puzzle',
@@ -450,7 +450,7 @@ function render() {
   const small = guide,
     base = split === 2 ? a + tens() : a,
     num = split === 1 ? tens() : split === 2 ? b - tens() : b
-  const symbol = selected || hints === 2 || split ? sign(num) : '□'
+  const symbol = sign(num)
   $('.eq').innerHTML =
     base +
     ' ' +
@@ -498,10 +498,7 @@ function render() {
             ),
           ) +
           '</div></div>'
-        : '<div class="ops">' +
-          btn('plus', '+', '', 'חִבּוּר') +
-          btn('minus', '−', '', 'חִסּוּר') +
-          '</div>'
+        : btn('break',b%10?'נְפָרֵק לַעֲשָׂרוֹת וְלִיחִידוֹת':'נִקְפֹּץ בַּעֲשָׂרוֹת','hint')
   }
   $('.coach').classList.toggle('think', !!hints)
   say(
@@ -517,18 +514,16 @@ function render() {
               : 'לַחֲצִי עַל כָּל עֲשָׂרָה וְסִפְרִי בְּקוֹל.'
             : small
               ? 'גְּעִי בַּקֻּבִּיּוֹת אוֹ בַּמְּקוֹמוֹת הָרֵיקִים.'
-              : 'אֵיזוֹ פְּעֻלָּה תַּעֲזֹר לָךְ?',
+              : 'חַשְּׁבִי בָּרֹאשׁ אוֹ נַסִּי בִּשְׁלַבִּים.',
   )
   if (guide && hints === 2) model.classList.add('teaching')
   else model.classList.remove('teaching')
-  if (!guide && selected && !split && hints !== 2)
-    say('עַכְשָׁו חַשְּׁבִי וְהַקִּישִׁי אֶת הַתּוֹצָאָה.')
+
 }
 function touchBlock(i) {
   if (marked.has(i)) marked.delete(i)
   else marked.add(i)
   delta = [...marked].reduce((d, j) => d + (j < a ? -1 : 1), 0)
-  selected = delta * b > 0
   render()
   const block = $('[data-k=cube' + i + ']')
   if (!reduced)
@@ -538,7 +533,7 @@ function touchBlock(i) {
   sound(360 + Math.max(0, a + delta) * 23)
   if (delta * b < 0)
     say(b > 0 ? 'הַכַּמּוּת קָטְנָה. הַאִם מִישֶׁהוּ לָקַח?' : 'הַכַּמּוּת גָּדְלָה. הַאִם מִישֶׁהוּ הוֹסִיף?')
-  else if (delta === b) say('הִצְלַחְתְּ לִבְנוֹת! כַּמָּה יֵשׁ עַכְשָׁו?')
+  else if (delta === b) say('הִצְלַחְתְּ לִבְנוֹת! כַּמָּה יֵשׁ עַכְשָׁיו?')
   else if (delta)
     say(
       (delta > 0 ? 'הוֹסַפְתְּ ' : 'הוֹרַדְתְּ ') +
@@ -621,8 +616,7 @@ function solve(k) {
   if (k === 'reset') {
     marked.clear()
     delta = 0
-    selected = false
-    return render()
+      return render()
   }
   if (k.startsWith('bar')) {
     const i = +k.slice(3)
@@ -636,21 +630,10 @@ function solve(k) {
     return say(
       delta === count
         ? 'לְאֵיזֶה מִסְפָּר הִגַּעְתְּ?'
-        : 'עַכְשָׁו אַתְּ בְּ־' + (from + Math.sign(b) * delta * unit) + '. הַמְשִׁיכִי.',
+        : 'עַכְשָׁיו אַתְּ בְּ־' + (from + Math.sign(b) * delta * unit) + '. הַמְשִׁיכִי.',
     )
   }
-  if (k === 'plus' || k === 'minus') {
-    if ((k === 'plus') !== b > 0) {
-      sound(330)
-      hints = 1
-      render()
-      return say(nudge())
-    }
-    selected = true
-    render()
-    sound(523, 784)
-    return
-  }
+  if(k==='break'){hints=1;return help()}
   if (k === 'ok') {
     if (!typed) return say('הַקִּישִׁי אֶת הַמִּסְפָּר שֶׁמָּצָאת.')
     const result = +typed

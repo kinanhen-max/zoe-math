@@ -11,3 +11,23 @@ Static Hebrew game for Zoe. Base gh-pages at 1b75dea. Serve the repository root 
 Node 24: node tests/answers.mjs and node tests/save.test.mjs.
 Python with Playwright and WebKit installed: python tests/journey.py 390
 Repeat with 375, 1280 and 1440. The suite serves local files with Playwright routing, accelerates delays and animation clocks, exercises both touch and keyboard as well as scripted clicks, and saves screenshots to /tmp/waveWIDTH. The route is isolated from the production service worker and cloud saves. Use a physical iPhone before a production rollout.
+
+## Beach show prototype
+Serve /ride/ from the root. It uses the keyboard, piano samples, clef and fonts in preview-v2. All progress lives in the page. The first five missions cover regrouping, place value, sharing and an independent transfer problem. The map offers a separate challenge set. Session marks indicate no help or help used, not mastery or detection of finger counting.
+
+Run python tests/ride.py and python tests/ride_input.py from repository root with Playwright and WebKit installed. The first drives 70 missions through the actual controls using instrumented in-memory source, checking layout and scoring with the lesson's expected values. The second uses physical browser inputs, independently specified answers, errors, retries and the map.
+
+Test alignment by item with zero-based lesson IDs in ride/lessons.js
+
+| Item | Mission |
+| --- | --- |
+| 1–3 | 5–7, 31 |
+| 4 | 10 |
+| 5–6 | 8–9 |
+| 7 | 0–4, 11–12, 29–30, 33–34 |
+| 8 | 13, 17–18 |
+| 9–11 | 14–16 |
+| 12–16 | 19–23 |
+| 17 | 25 |
+
+Tasks model the skills. The game does not grade prose explanations or handwriting.

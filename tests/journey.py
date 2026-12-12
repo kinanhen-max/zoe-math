@@ -65,7 +65,6 @@ with sync_playwright() as p:
     if max(a,a+b)<=20:
      press('cube0',True);assert orig==pos()
      press('cube0');press('cube9');press('reset')
-    else:press('minus' if b>0 else 'plus',True)
     press('hint');check(name+'hint',True);press('hint');check(name+'help',True)
     assert orig==pos()
     answer(0);check(name+'wrong',True)
