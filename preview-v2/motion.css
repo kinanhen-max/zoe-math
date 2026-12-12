@@ -1,0 +1,101 @@
+.fox {
+  display: block;
+  overflow: visible;
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 4px 0 #10174024);
+}
+.head,
+.paw,
+.tail,
+.torso,
+.eyes,
+.deck {
+  transform-box: view-box;
+}
+.head {
+  transform-origin: 108px 107px;
+  transition: transform 0.25s;
+  transform: rotate(var(--turn, 0deg));
+}
+.paw {
+  transform-origin: 128px 106px;
+}
+.tail {
+  transform-origin: 92px 150px;
+  animation: wag 2.7s ease-in-out infinite;
+}
+.eyes {
+  transform-origin: 111px 73px;
+  animation: blink 4.7s infinite;
+}
+.smile,
+.happy .eyes {
+  display: none;
+}
+.happy .smile {
+  display: block;
+}
+.happy .paw,
+.hello .paw {
+  animation: wave 0.45s ease-in-out 4 alternate;
+}
+.happy .head {
+  transform: rotate(10deg);
+}
+.think .head {
+  transform: rotate(-14deg);
+}
+.torso {
+  transform-origin: 104px 144px;
+  transition: transform 0.2s;
+}
+.moving .torso {
+  transform: rotate(11deg) translateY(5px);
+}
+.flying .torso {
+  transform: rotate(-10deg) translateY(-5px);
+}
+.flying .paw {
+  transform: rotate(-64deg);
+}
+.flying .deck {
+  transform-origin: 100px 171px;
+  animation: flip 0.64s ease-in-out;
+}
+@keyframes flip {
+  50% {
+    transform: translateY(17px) rotate(18deg) scaleY(-1);
+  }
+}
+@keyframes blink {
+  0%,
+  42%,
+  46%,
+  92%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  44%,
+  94% {
+    transform: scaleY(0.07);
+  }
+}
+@keyframes wag {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+@keyframes wave {
+  from {
+    transform: rotate(-95deg);
+  }
+  to {
+    transform: rotate(-42deg);
+  }
+}
