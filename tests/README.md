@@ -31,3 +31,6 @@ Test alignment by item with zero-based lesson IDs in ride/lessons.js
 | 17 | 25 |
 
 Tasks model the skills. The game does not grade prose explanations or handwriting.
+
+## Surf session
+The default /ride/ entry now opens just the surfing game. The previous seven-section practice preview remains at /ride/practice.html. Run python tests/surf.py from repository root to exercise the first five runs with mouse and keyboard, use hints, test alternate routes and restart. Sound and practice state stay in memory.
