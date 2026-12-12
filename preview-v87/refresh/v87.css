@@ -1,0 +1,259 @@
+/* v87 preview: stable ice-cube slots, separated stars, smart subtraction.
+   Loaded after the live styles. Service worker is not registered from this preview. */
+
+.app-shell .play.screen.cube-count > .prompt-slot {
+  height: 72px;
+  min-height: 72px;
+  max-height: 72px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.app-shell .play.screen.cube-count .stage-panel {
+  position: relative !important;
+}
+
+.app-shell .play.screen.cube-count .recap {
+  position: absolute;
+  inset-inline: 8px;
+  bottom: 6px;
+  z-index: 3;
+  margin: 0 !important;
+  pointer-events: none;
+}
+
+.app-shell .play.screen.cube-count .tray,
+.app-shell .play.screen.cube-count .tray .five,
+.app-shell .play.screen.cube-count .tray .five-cluster {
+  display: grid !important;
+  grid-template-columns: repeat(3, 46px) !important;
+  grid-auto-rows: 46px !important;
+  gap: 14px !important;
+  width: max-content !important;
+  max-width: none !important;
+  justify-content: center !important;
+  align-content: start !important;
+  flex-wrap: nowrap !important;
+  box-sizing: border-box;
+}
+
+.app-shell .play.screen.cube-count .tray .five,
+.app-shell .play.screen.cube-count .tray .five-cluster {
+  display: contents !important;
+}
+
+.app-shell .play.screen.cube-count .ice-cube {
+  position: relative !important;
+  box-sizing: border-box !important;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
+  max-width: 46px !important;
+  max-height: 46px !important;
+  flex: 0 0 46px !important;
+  padding: 4px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border-radius: 10px;
+}
+
+.app-shell .play.screen.cube-count .ice-cube .ice-photo {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  flex: none !important;
+  object-fit: contain !important;
+  pointer-events: none;
+}
+
+/* The sparkle stays inside its own cube, inset from every edge. */
+.app-shell .play.screen.cube-count .ice-star {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 6px;
+  width: 9px;
+  height: 9px;
+  margin: 0;
+  pointer-events: none;
+  background: #fffef6;
+  clip-path: polygon(50% 0, 62% 34%, 100% 34%, 68% 56%, 80% 100%, 50% 72%, 20% 100%, 32% 56%, 0 34%, 38% 34%);
+  filter: drop-shadow(0 0 1px #ffffff);
+}
+
+.app-shell .play.screen.cube-count .ice-cube.is-gone {
+  opacity: 1 !important;
+  border: 2px dashed #5d7e96 !important;
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+
+.app-shell .play.screen.cube-count .ice-cube.is-gone .ice-photo {
+  opacity: 0.28;
+}
+
+.app-shell .play.screen.cube-count .ice-cube.is-gone .ice-star {
+  opacity: 0.4;
+}
+
+.app-shell .play.screen.cube-count .ice-cube.is-gone::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1.5px), #c23b4a calc(50% - 1.5px), #c23b4a calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(to top left, transparent calc(50% - 1.5px), #c23b4a calc(50% - 1.5px), #c23b4a calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+
+.app-shell .play.screen.cube-count .sled-load {
+  display: none !important;
+}
+
+.app-shell .play.screen.cube-count .sled-bed {
+  min-height: 42px;
+  height: 42px;
+  overflow: hidden;
+}
+
+/* Smart subtraction: one jump, or one tap that crosses whole tens. */
+.app-shell .smart-sub {
+  width: min(100%, 340px);
+  max-width: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  box-sizing: border-box;
+  padding: 4px 6px 8px;
+}
+
+.app-shell .smart-guide,
+.app-shell .smart-answer {
+  margin: 0;
+  font-size: clamp(16px, 4.2vw, 20px);
+  font-weight: 800;
+  line-height: 1.35;
+  color: #17324d;
+}
+
+.app-shell .jump-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.app-shell .jump-num {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  height: 52px;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: #fff;
+  border: 3px solid #17324d;
+  font-size: 28px;
+  line-height: 1;
+  color: #17324d;
+}
+
+.app-shell .jump-bridge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+}
+
+.app-shell .jump-arc {
+  display: block;
+  width: 64px;
+  height: 18px;
+  border: 3px solid #225a73;
+  border-bottom: 0;
+  border-radius: 64px 64px 0 0;
+}
+
+.app-shell .jump-diff {
+  font-size: 20px;
+  color: #225a73;
+  line-height: 1;
+}
+
+.app-shell .jump-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.app-shell .jump-step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  flex: 0 0 44px;
+  border-radius: 10px;
+  background: #e7f6fb;
+  border: 2px solid #17324d;
+  font-weight: 800;
+  font-size: 16px;
+  color: #17324d;
+  box-sizing: border-box;
+}
+
+.app-shell .tens-row {
+  display: grid;
+  grid-template-columns: repeat(3, 78px);
+  gap: 10px;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+}
+
+.app-shell .ten-chip {
+  display: block;
+  width: 78px;
+  height: 34px;
+  box-sizing: border-box;
+  background: url("/zoe-math/art/obj-ten-block.webp") center / contain no-repeat;
+  position: relative;
+}
+
+.app-shell .ten-chip.crossed {
+  opacity: 0.45;
+}
+
+.app-shell .ten-chip.crossed::after {
+  content: "";
+  position: absolute;
+  inset: 4px 2px;
+  background: linear-gradient(to top left, transparent calc(50% - 1.5px), #c23b4a calc(50% - 1.5px), #c23b4a calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
+
+.app-shell .smart-cross {
+  min-height: 48px;
+  white-space: normal;
+}
+
+@media (max-width: 400px) {
+  .app-shell .jump-num { min-width: 56px; height: 46px; font-size: 24px; }
+  .app-shell .jump-step { width: 40px; flex-basis: 40px; height: 34px; }
+  .app-shell .tens-row { grid-template-columns: repeat(3, 70px); gap: 8px; }
+  .app-shell .ten-chip { width: 70px; height: 30px; }
+}
