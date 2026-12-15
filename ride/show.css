@@ -1,0 +1,754 @@
+@font-face {
+  font-family: n;
+  src: url(../preview-v2/noto-sans-hebrew-hebrew-800-normal-uCa7B0kV.woff2);
+}
+@font-face {
+  font-family: r;
+  src: url(../preview-v2/rubik-latin-800-normal-BtaGuVpR.woff2);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    clamp(17px, 1.55vw, 26px) r,
+    n,
+    sans-serif;
+  color: white;
+  background: #163360;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #ffffff55;
+  background: #0e2348f5;
+  cursor: pointer;
+  padding: 0.45em 0.9em;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 18px;
+  box-shadow: 0 4px 0 #0003;
+  transition: filter 0.18s;
+}
+button:hover {
+  filter: brightness(1.18);
+}
+button:focus-visible {
+  outline: 3px solid #fff8b3;
+}
+button:active {
+  scale: 0.97;
+}
+button.gold {
+  background: linear-gradient(#ffed85, #ffb628);
+  border-color: #fff6b8;
+  color: #352139;
+  box-shadow: 0 5px 0 #b45121;
+}
+header,
+#wallet,
+.actions,
+#foot,
+#till,
+#order,
+footer,
+#animals {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+header {
+  position: absolute;
+  top: 2.5vh;
+  left: 3vw;
+  right: 3vw;
+  z-index: 8;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header button {
+  pointer-events: auto;
+}
+#wallet {
+  background: #071d40e8;
+  border: 1px solid #fff5;
+  padding: 9px 16px;
+  border-radius: 22px;
+  font-size: clamp(15px, 1.35vw, 23px);
+  color: #ffe28c;
+  direction: ltr;
+}
+#wallet span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  direction: rtl;
+}
+#wallet img {
+  width: 25px;
+}
+main {
+  height: 100dvh;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(#0c16456b, transparent 42%, #05234388),
+    url(dusk.webp) center/cover;
+  text-align: center;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(36px, 4.1vw, 70px);
+  text-shadow:
+    0 4px 0 #48205299,
+    0 3px 15px #100e46;
+  line-height: 1.45;
+  padding-top: 7vh;
+  color: #fff5d3;
+}
+#islands {
+  position: absolute;
+  inset: 16% 3% 18%;
+  direction: ltr;
+}
+#islands > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 3px #07305a);
+  animation: route 13s linear infinite;
+}
+@keyframes route {
+  to {
+    stroke-dashoffset: 210;
+  }
+}
+.island {
+  border: none;
+  transform: translate(-50%, -50%);
+  width: min(13vw, 19vh);
+  aspect-ratio: 1;
+  background: #ffdc88;
+  border-radius: 50%;
+  position: absolute;
+  padding: 0;
+  box-shadow:
+    0 8px 0 #123460,
+    0 16px 18px #05173377;
+  transition: scale 0.2s;
+}
+.island:hover {
+  scale: 1.05;
+}
+.island img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 5px solid #fff9e7;
+}
+.island b,
+.island i {
+  position: absolute;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #051c36a8;
+}
+.island b {
+  top: 87%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(16px, 1.55vw, 27px);
+  background: #0e2954;
+  padding: 5px 0.8em 8px;
+  border-radius: 24px;
+}
+.island i {
+  top: -4%;
+  right: 0;
+  background: #09224b;
+  border: 3px solid white;
+  border-radius: 50%;
+  width: 1.8em;
+  height: 1.8em;
+  line-height: 1.55;
+  font-style: normal;
+}
+.selected b,
+.selected i {
+  background: #ffdc60;
+  color: #2c2143;
+}
+.ready i {
+  background: #008f84;
+}
+.selected img {
+  border-color: #ffe456;
+  box-shadow: 0 0 30px gold;
+}
+footer {
+  position: absolute;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(79vw, 1010px);
+  background: #082246ef;
+  border-radius: 28px;
+  padding: 16px 22px;
+  min-height: 11vh;
+  border: 1px solid #fff6;
+  justify-content: space-between;
+}
+footer p {
+  margin-right: 14%;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+footer button {
+  white-space: nowrap;
+}
+.host {
+  position: absolute;
+  bottom: 0;
+  right: -3%;
+  width: min(20vw, 27vh);
+  pointer-events: none;
+}
+.host svg,
+.performer svg,
+#acro svg,
+#skater svg,
+.mirror svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 5px 4px #09264755);
+}
+#eyes,
+#arm,
+#hair {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+#eyes {
+  animation: blink 4s infinite;
+}
+#hair {
+  transform-origin: right;
+  animation: wave 2s infinite alternate;
+}
+#arm {
+  transform-origin: left;
+  animation: wave 1.5s ease-in-out infinite alternate;
+}
+@keyframes wave {
+  to {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes blink {
+  49%,
+  53% {
+    transform: scaleY(1);
+  }
+  51% {
+    transform: scaleY(0.05);
+  }
+}
+iframe {
+  border: 0;
+  width: 100%;
+  height: 100%;
+}
+:is(.waves,.fitting) header {
+  top: auto;
+  bottom: 3vh;
+}
+:is(.waves,.fitting) #wallet {
+  font-size: 16px;
+}
+.closet main {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3vw;
+  padding-top: 8vh;
+  background:
+    linear-gradient(#080b5255, #04094888),
+    url(pics/world-dancefloor.webp) center/cover;
+}
+.mirror {
+  width: 35vw;
+}
+.mirror svg {
+  animation: try 0.45s ease-out;
+}
+@keyframes try {
+  from {
+    transform: scale(0.88) rotate(-5deg);
+  }
+}
+#rack {
+  padding: 2vw;
+  width: 54vw;
+  background: #081f45f5;
+  border-radius: 34px;
+  border: 1px solid #fff7;
+}
+#items {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 11px;
+  margin: 14px 0;
+}
+#items button {
+  background: #244273;
+  font-size: clamp(16px, 1.45vw, 24px);
+  padding: 8px 3px;
+}
+#items i {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-left: 5px;
+  border-radius: 50%;
+}
+#items small {
+  display: block;
+  color: #ffdc78;
+}
+#items button.picked {
+  outline: 3px solid #ffcf57;
+}
+#rack p {
+  font-size: 18px;
+  color: #94fff0;
+  min-height: 2.9em;
+}
+#buy {
+  min-height: 56px;
+}
+.activity main {
+  background:
+    linear-gradient(#0a224588, transparent 46%, #0f1b426b),
+    var(--bg) center/cover;
+}
+#prompt {
+  position: absolute;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(20px, 2vw, 33px);
+  line-height: 1.55;
+  background: #081d43ed;
+  padding: 12px 1.1em;
+  border-radius: 24px;
+  width: max-content;
+  max-width: 86vw;
+  text-wrap: balance;
+  unicode-bidi: plaintext;
+}
+#game {
+  position: absolute;
+  inset: 26% 5% 13%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+}
+#foot {
+  position: absolute;
+  bottom: 3%;
+  width: 100%;
+  direction: ltr;
+  color: #ffdf71;
+}
+#foot span,
+.actions b {
+  background: #0b2347ee;
+  border-radius: 18px;
+  padding: 10px 18px;
+}
+#foot span {
+  letter-spacing: 5px;
+}
+.won #foot .winnings {
+  letter-spacing: normal;
+  animation: try 0.5s ease;
+}
+#park {
+  width: 100%;
+  height: 65%;
+  display: flex;
+  align-items: end;
+  position: relative;
+}
+#skater {
+  position: absolute;
+  bottom: 18%;
+  width: min(22vw, 27vh);
+  transform: translateX(-50%);
+  left: 10%;
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+#skater svg {
+  transform: translateY(8%);
+}
+.ramp {
+  width: 20%;
+  height: 21%;
+  font-size: 1.5em;
+  background: linear-gradient(#ff955d 10%, #174077 11%);
+  border-radius: 50% 50% 14px 14px;
+  padding: 0;
+}
+#spares {
+  height: 12%;
+  display: flex;
+  gap: 15px;
+}
+#animals {
+  direction: ltr;
+  width: 100%;
+}
+#animals > div {
+  width: min(17%, 23vh);
+}
+#animals img {
+  display: block;
+  width: 100%;
+}
+.bowl {
+  background: linear-gradient(#eda564, #c04138);
+  width: 90%;
+  border-radius: 12px 12px 60px 60px;
+  border: 4px solid #ffdda7;
+  font-size: 1.3em;
+}
+#treats {
+  background: #13234bed;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  padding: 4px 20px;
+  direction: ltr;
+  font-size: 1.5em;
+}
+#treats img {
+  height: 7vh;
+}
+.counter {
+  width: min(92%, 1040px);
+  padding: 3vh 2vw;
+  background: repeating-linear-gradient(90deg, #bc7340 0 6%, #ca8049 6% 12%);
+  border: 7px solid #f1b56c;
+  border-radius: 26px;
+  box-shadow: 0 15px 0 #71391c;
+}
+#order {
+  height: 28vh;
+  direction: ltr;
+}
+#till {
+  margin-top: 2vh;
+  background: #123051ed;
+  border-radius: 22px;
+  padding: 14px;
+  direction: ltr;
+}
+.tray {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  background: #fff2c5;
+  width: min(18%, 23vh);
+  padding: 6px;
+  border-radius: 16px;
+  box-shadow: 0 6px 0 #7e4029;
+}
+.tray img,
+.tray i {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+}
+.tray i {
+  border-radius: 50%;
+  background: #c3925d66;
+}
+.tray img {
+  animation: try 0.3s;
+}
+.bill {
+  background: #aff3c2;
+  color: #133c44;
+  border: 4px dashed #21875d;
+  border-radius: 12px;
+  padding: 14px 4vw;
+  font-size: 1.7em;
+}
+.bill small {
+  display: block;
+  font-size: 0.55em;
+}
+.cash {
+  border-radius: 50%;
+  padding: 0;
+  width: 2.9em;
+  height: 2.9em;
+  background: radial-gradient(#ffe8a7, #e89d22);
+  border: 4px solid #ffda62;
+  color: #75430c;
+}
+#mat {
+  position: relative;
+  width: min(73vw, 94vh);
+  height: 39vh;
+  background: #183965c9;
+  border: 4px solid #ffe9ac;
+  border-radius: 8px;
+  margin-top: 6vh;
+  direction: ltr;
+  box-shadow: 0 10px 0 #08224c66;
+}
+#mat > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+#mat button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  background: #235477;
+  border: 3px solid white;
+  border-radius: 50%;
+  font-size: 24px;
+  color: gold;
+}
+#mat button.possible {
+  background: #16c7bf;
+  box-shadow: 0 0 20px #39ffd7;
+}
+#acro {
+  width: 12vh;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -89%);
+  transition:
+    left 0.35s,
+    top 0.35s;
+}
+#mat + .actions {
+  margin-top: 2vh;
+}
+.performer {
+  width: min(31vh, 31vw);
+}
+#pattern {
+  background: #081f43e8;
+  border-radius: 24px;
+  padding: 8px 20px;
+  display: flex;
+  gap: 18px;
+  font-size: 1.7em;
+}
+.beat {
+  color: #ffdd55;
+  border-bottom: 4px solid #ffdd55;
+}
+.actions button {
+  font-size: 1.1em;
+}
+#staff {
+  width: min(64vw, 67vh);
+  background: #fffdf2;
+  border-radius: 16px;
+}
+#keys {
+  display: flex;
+  position: relative;
+  width: min(79vw, 890px);
+  height: 25vh;
+}
+#keys button {
+  background: linear-gradient(white, #d4eeff);
+  width: 12.5%;
+  padding: 0 0 1vh;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  color: #132247;
+  border-radius: 5px 5px 14px 14px;
+  border: 2px solid #162646;
+  box-shadow: 0 8px 0 #163956;
+}
+#keys .black {
+  position: absolute;
+  transform: translateX(-50%);
+  height: 63%;
+  width: 7%;
+  background: linear-gradient(#172849, #060c22);
+  box-shadow: 0 5px 0 #010818;
+}
+#keys .pressed {
+  background: #ffdb53;
+}
+.finale .performer {
+  margin: 14vh auto 4vh;
+  width: 37vh;
+}
+.audience {
+  display: flex;
+  position: absolute;
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 12%;
+  bottom: 10vh;
+  pointer-events: none;
+}
+.audience img {
+  width: 19vh;
+  animation: try 0.6s ease-in-out infinite alternate;
+}
+@media (max-width: 1050px) {
+  :is(.waves,.fitting) #wallet {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  .island b {
+    font-size: 15px;
+  }
+  #items {
+    gap: 7px;
+  }
+  #items button {
+    font-size: 15px;
+  }
+  #rack p {
+    font-size: 16px;
+  }
+  .host {
+    right: -1%;
+  }
+  footer p {
+    margin-right: 17%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#islands .host {
+  left: 86%;
+  top: 62%;
+  width: min(11vw, 15vh);
+  transform: translate(-50%, -141%);
+  transition:
+    left 0.34s ease-in-out,
+    top 0.34s ease-in-out;
+  z-index: 3;
+  bottom: auto;
+  right: auto;
+}
+.island small {
+  position: absolute;
+  top: calc(88% + 2.1em);
+  left: 50%;
+  transform: translateX(-50%);
+  letter-spacing: 3px;
+  color: #ffda65;
+  background: #092349db;
+  border-radius: 15px;
+  line-height: 1.25;
+  padding: 0 0.5em;
+  white-space: nowrap;
+}
+footer p {
+  margin: 0;
+  text-align: right;
+}
+footer {
+  width: min(72vw, 880px);
+  padding: 12px 20px;
+  gap: 10px;
+}
+#islands {
+  inset: 19% 3% 16%;
+}
+#islands .selected img {
+  animation: shine 1.2s infinite alternate;
+}
+@keyframes shine {
+  to {
+    box-shadow: 0 0 44px #fff7a2;
+  }
+}
+h1 {
+  padding-top: 4vh;
+}
+@media (max-width: 1050px) {
+  h1 {
+    padding-top: 9vh;
+  }
+  .map h1 {
+    padding-top: 8vh;
+  }
+  #islands .host {
+    width: 10vw;
+    transform: translate(-50%, -151%);
+  }
+}
+.island small {
+  letter-spacing: 1px;
+  font-size: 0.78em;
+  top: calc(87% + 2.55em);
+  direction: ltr;
+}
+#foot span {
+  letter-spacing: 0;
+}
+#wallet span {
+  white-space: nowrap;
+}
+.receipt{display:flex;width:94%;background:#fffaec;color:#362344;border-radius:22px;box-shadow:0 7px #81342766;padding:3vh 0;border:3px solid #ffdf92}
+.receipt div{flex:1;font-size:1.13em}
+.receipt div+div{border-right:2px dashed #e4b991}
+.receipt b{display:block;font-size:1.85em;color:#057168;margin-top:6px}
+#till b{min-width:9em}
+button:disabled{opacity:.55;cursor:default;filter:none}
+.mirror{width:min(43vw,66vh);text-align:center}
+.mirror canvas{display:block;width:100%;cursor:grab;touch-action:none;filter:drop-shadow(0 12px 20px #17124855)}
+.mirror canvas:active{cursor:grabbing}
+.mirror small{padding:0 12px;text-shadow:0 1px 4px #211443}
+.closet main{gap:1vw;background:radial-gradient(ellipse at 76% 45%,#ffaa9777,transparent 44%),linear-gradient(#29144566,#130d42bc),url(pics/world-dancefloor.webp) center/cover}
+#rack{width:51vw;background:linear-gradient(135deg,#291856f7,#101f49f7);text-align:center;padding:2.6vh 2vw}
+#rack nav{display:flex;gap:5px;margin:2vh 0}
+#rack nav button{flex:auto;padding:4px;font-size:.84em;border-radius:12px}
+#rack .active{background:#96fae2;color:#172048}
+#items{min-height:30vh;grid-auto-rows:14vh}
+#items button{background:linear-gradient(#574180,#31336c);padding:0}
+#items strong{display:block;font-size:min(4.3vh,36px)}
+#items i{width:1em;height:1em;box-shadow:inset -4px -5px 3px #0003}
+#rack p{margin:1vh 0;min-height:2em}
+#rack h2{margin:0}
+#items button.picked{background:#694897}
+.zoe{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 3px #17093050)}
+#skater canvas{position:relative;top:0}
+#buy{display:flex;justify-content:center;align-items:center;gap:12px}
+#buy button{font-size:.9em}
+.mirror canvas{background:radial-gradient(ellipse 32% 2% at 50% 96%,#2d0a4555,transparent)}
