@@ -573,3 +573,20 @@ body {
   width: clamp(10px, 2.5vw, 23px);
 }
 #surfer canvas{display:block;position:absolute;bottom:-2%;width:82%;height:auto;left:9%}
+#waterHint,#sound,#dock button{min-height:56px;min-width:56px}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ #mission{width:calc(100% - 20px);top:76px;padding:10px 6px;border-radius:20px}
+ #task{font-size:31px}
+ #guide{font-size:16px;min-height:3em}
+ #score{height:12px}
+ #score span{width:5vw;height:5px}
+ #sound,#waterHint{top:calc(76px + 19dvh);padding:6px;font-size:16px}
+ #boat{width:min(31vw,20vh)}
+ #dock{top:89%}
+ #dock button{font-size:21px;padding:9px;gap:5px;min-width:27vw}
+ #moves{gap:6px}
+ #moves kbd{min-width:25px;font-size:19px}
+ #gate{width:19vw}
+ #rail b{font-size:16px}
+ #now{font-size:17px;padding:3px 7px}
+}

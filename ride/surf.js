@@ -1,5 +1,5 @@
-import {actor,defaultLook} from './figure.js?v=19'
-import {studio} from './studio.js?v=19'
+import {actor,defaultLook} from './figure.js?v=20'
+import {studio} from './studio.js?v=20'
 // The water is a number line. The board moves in whole tens or single units.
 // A safe landing is determined by the arithmetic, independent of the route.
 function ocean({ play, water }) {

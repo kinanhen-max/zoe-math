@@ -1,5 +1,6 @@
-import {studio} from './studio.js?v=19'
-import { items, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=19'
+import {storage} from './save.js?v=20'
+import {studio} from './studio.js?v=20'
+import { items, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=20'
 import { clef } from '../preview-v2/clef.js'
 const $ = (s) => document.querySelector(s),
   main = $('main')
@@ -70,8 +71,24 @@ const progress = worlds.map(() => ({ stage: 0, count: 0, help: false }))
 let cursor = 0,
   queue = [],
   variation = 0
+const checkpoint=storage(items)
+const saved=checkpoint.read()
+if(saved){
+  ;({idx,coins,stars,played,routine,pts}=saved)
+  Object.assign(gear,saved.gear)
+  owned=new Set(saved.owned)
+  saved.progress.forEach((track,i)=>{
+    Object.assign(progress[i],track)
+    if(track.count>=10)completed.add(i)
+  })
+}
+function save(){
+  checkpoint.write({idx,gear,owned:[...owned],coins,pts,stars,progress,played:played.slice(-10),routine})
+}
 function mark() {
+  if(progress[idx].help)return
   progress[idx].help = true
+  save()
 }
 function finish() {
   const track = progress[idx],
@@ -80,6 +97,7 @@ function finish() {
   track.help = false
   track.count++
   if (track.count >= 10) completed.add(idx)
+  save()
   return fresh
 }
 function wrong(text) {
@@ -139,18 +157,12 @@ function prize(n, help = false) {
 }
 function map() {
   const coords = [
-    [86, 62],
-    [74, 31],
-    [59, 58],
-    [46, 28],
-    [33, 59],
-    [19, 31],
-    [10, 64],
+    [88, 65], [75, 25], [63, 65], [50, 25], [37, 65], [25, 25], [12, 65],
   ]
   let first = worlds.findIndex((_, i) => !completed.has(i))
   view(
     'map',
-    '<h1>הַמּוֹפָע שֶׁל זוֹאִי</h1><div id="islands"><svg viewBox="0 0 1000 400" preserveAspectRatio="none"><path d="M860 248 Q820 121 740 124 T590 232 Q520 250 460 112 Q400 128 330 236 Q264 240 190 124 Q114 126 100 256" fill="none" stroke="#fff7c7" stroke-width="6" stroke-dasharray="7 14" stroke-linecap="round"/></svg>' +
+    '<h1>הַמּוֹפָע שֶׁל זוֹאִי</h1><div id="islands"><svg viewBox="0 0 1000 400" preserveAspectRatio="none" preserveAspectRatio="none"><path d="M880 260 Q815 100 750 100 T630 260 Q565 100 500 100 T370 260 Q310 100 250 100 T120 260" fill="none" stroke="#fff7c7" stroke-width="6" stroke-dasharray="7 14" stroke-linecap="round"/></svg>' +
       worlds
         .map(
           ([title, pic], i) =>
@@ -204,6 +216,8 @@ function map() {
     cursor = (i + 7) % 7
     const [x, y] = coords[cursor]
     host.style.left = x + '%'
+    host.style.setProperty('--col',2-cursor%2)
+    host.style.setProperty('--row',1+Math.floor(cursor/2))
     host.style.top = y + '%'
     document
       .querySelectorAll('.island')
@@ -258,10 +272,10 @@ function closet(){
     $('#rack nav').innerHTML=groups.map(([name],i)=>button('t'+i,name,tab===i?'active':'')).join('')
     $('#items').innerHTML=groups[tab][1].map(i=>{
       const [slot,name,title,c,color]=items[i]
-      return button('i'+i,thumbnail(i,preview)+'<span>'+(slot==='board'?title:name)+'</span><small>'+(gear[slot]===i?'✓ עָלַי':owned.has(i)?'שֶׁלִּי':c+' '+coinArt)+'</small>',chosen===i?'picked':'')
+      return button('i'+i,thumbnail(i,preview)+'<span>'+(slot==='board'&&i!==10?title:name)+'</span><small>'+(gear[slot]===i?'✓ עָלַי':owned.has(i)?'שֶׁלִּי':c+' '+coinArt)+'</small>',chosen===i?'picked':'')
     }).join('')
     const cost=pick&&!owned.has(chosen)?pick[3]:0
-    $('#rack p').textContent=msg||(cost>coins?'מַטְבְּעוֹת שֶׁחֲסֵרִים לָךְ לַקְּנִיָּה: '+(cost-coins)+'. מַטְבֵּעַ לְכָל מְשִׂימָה.':pick?pick[2]:'בַּחֲרִי פְּרִיט לִמְדִידָה.')
+    $('#rack p').textContent=msg||(cost>coins?'מַטְבְּעוֹת שֶׁחֲסֵרִים לָךְ לַקְּנִיָּה: '+(cost-coins)+'.':pick?pick[2]:'בַּחֲרִי פְּרִיט לִמְדִידָה.')
     $('#buy').innerHTML=pick?button('buy',cost?'קְנִי בְּ־'+cost+' מַטְבְּעוֹת':chosen===7&&gear.face===7?'הָסִירִי':'בַּחֲרִי','gold'):''
     if(pick)$('#buy button').disabled=cost>coins
   }
@@ -273,7 +287,7 @@ function closet(){
       if(vehicle!==14&&vehicle!==15)return
       wheelChoice=Number(k.slice(1))
       if(gear.board===vehicle){
-        gear.wheels[vehicle]=wheelChoice
+        gear.wheels[vehicle]=wheelChoice;save()
         return show('צֶבַע הַגַּלְגַּלִּים הִשְׁתַּנָּה!')
       }
       return show()
@@ -290,7 +304,7 @@ function closet(){
     if(chosen===7&&gear.face===7)delete gear.face
     else gear[slot]=chosen
     if(slot==='board'&&chosen>=14&&wheelChoice!==null)gear.wheels[chosen]=wheelChoice
-    wheelChoice=null;chosen=null;model.spin();show('הִנֵּה הַמַּרְאֶה הֶחָדָשׁ שֶׁלָּךְ!')
+    save();wheelChoice=null;chosen=null;model.spin();show('הִנֵּה הַמַּרְאֶה הֶחָדָשׁ שֶׁלָּךְ!')
   }
 }
 const leave = map
@@ -340,7 +354,7 @@ function openWorld(i) {
   level = progress[i].stage
   variation = (progress[i].count - level) % 10
   if (!i) {
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=19"></iframe>')
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=20"></iframe>')
     queue = []
     $('iframe').focus()
     return
@@ -379,7 +393,7 @@ function scene(q, content, guide) {
       '　<bdi dir="ltr">★ ' +
       (progress[idx].count % 10) +
       '/10</bdi></span>' +
-      button('reset', '↶ מֵהַהַתְחָלָה') +
+      button('reset', '↶ הַתְחִילִי שׁוּב') +
       '</div>',
   )
   main.style.setProperty('--bg', 'url(pics/' + worlds[idx][1] + '.webp)')
@@ -771,7 +785,7 @@ function dance() {
           '<b class="' +
           (moves.length % pattern.length === i ? 'beat' : '') +
           '">' +
-          (moves.length >= pattern.length &&
+          (moves.length >= pattern.length && moves.length < pattern.length * 2 &&
           level > 0 &&
           i >= moves.length % pattern.length
             ? '?'

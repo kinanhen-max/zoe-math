@@ -1,4 +1,4 @@
-import {items,palettes} from './figure.js?v=19'
+import {items,palettes} from './figure.js?v=20'
 
 // Orthographic ellipsoid renderer. Intersect the camera ray with each surface,
 // keeping the nearest shaded sample per pixel, including on software-only PCs.
