@@ -725,3 +725,25 @@ h1 {
 #wallet span {
   white-space: nowrap;
 }
+.receipt{display:flex;width:94%;background:#fffaec;color:#362344;border-radius:22px;box-shadow:0 7px #81342766;padding:3vh 0;border:3px solid #ffdf92}
+.receipt div{flex:1;font-size:1.13em}
+.receipt div+div{border-right:2px dashed #e4b991}
+.receipt b{display:block;font-size:1.85em;color:#057168;margin-top:6px}
+#till b{min-width:9em}
+button:disabled{opacity:.55;cursor:default;filter:none}
+.mirror{width:min(43vw,66vh);text-align:center}
+.mirror canvas{display:block;width:100%;cursor:grab;touch-action:none;filter:drop-shadow(0 12px 20px #17124855)}
+.mirror canvas:active{cursor:grabbing}
+.mirror small{padding:0 12px;text-shadow:0 1px 4px #211443}
+.closet main{gap:1vw;background:radial-gradient(ellipse at 76% 45%,#ffaa9777,transparent 44%),linear-gradient(#29144566,#130d42bc),url(pics/world-dancefloor.webp) center/cover}
+#rack{width:51vw;background:linear-gradient(135deg,#291856f7,#101f49f7);text-align:center;padding:2.6vh 2vw}
+#rack nav{display:flex;gap:5px;margin:2vh 0}
+#rack nav button{flex:auto;padding:4px;font-size:.84em;border-radius:12px}
+#rack .active{background:#96fae2;color:#172048}
+#items{min-height:30vh;grid-auto-rows:14vh}
+#items button{background:linear-gradient(#574180,#31336c);padding:0}
+#items strong{display:block;font-size:min(4.3vh,36px)}
+#items i{width:1em;height:1em;box-shadow:inset -4px -5px 3px #0003}
+#rack p{margin:1vh 0;min-height:2em}
+#rack h2{margin:0}
+#items button.picked{background:#694897}

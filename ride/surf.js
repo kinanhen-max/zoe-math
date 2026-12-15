@@ -1,4 +1,4 @@
-import { dress } from './figure.js'
+import { dress } from './figure.js?v=15'
 // The water is a number line. The board moves in whole tens or single units.
 // A safe landing is determined by the arithmetic, independent of the route.
 function ocean({ play, water }) {

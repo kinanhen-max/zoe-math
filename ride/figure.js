@@ -10,11 +10,17 @@ export const items = [
   ['board', 'אֲלֻמָּה', 'גַּלְשַׁן שֶׁמֶשׁ', 0, '#fff3ba'],
   ['board', 'מֶנְטָה', 'גַּלְשַׁן מֶנְטָה', 10, '#62ffc3'],
   ['board', 'גָּלַקְסְיָה', 'גַּלְשַׁן גָּלַקְסְיָה', 20, '#9684ff'],
+  ['hair','קוּקוּ','קוּקוּ',0],
+  ['hair','גֻּלְגֻּלִים','גֻּלְגֻּלִים',3],
+  ['hair','צַמָּה','צַמָּה',4],
+  ['board','סְקֵייטְבּוֹרְד','סְקֵייטְבּוֹרְד',6,'#ff6487'],
+  ['board','גַּלְגִּלִּיּוֹת','גַּלְגִּלִּיּוֹת',8,'#8b76ff'],
 ]
 export function dress(svg, outfit) {
   let s = svg
     .replace('#13d5cd', items[outfit.top][4])
     .replace('#fff3ba', items[outfit.board][4])
+  if(outfit.hair===12||outfit.hair===13) s=s.replace(/<g id="hair">.*?<\/g>/,'<g fill="url(#curl)">'+(outfit.hair===12?'<circle cx="169" cy="43" r="43"/><circle cx="271" cy="35" r="41"/>':Array.from({length:6},(_,i)=>'<circle cx="'+(171-i*18)+'" cy="'+(81+i*15)+'" r="'+(28-i*2)+'"/>').join('')+'<circle cx="71" cy="165" r="10" fill="#ff4380"/>')+'</g>')
   if (outfit.head !== 4) s = s.replace(/<g fill="#fff3b2".*?<\/g>/, '')
   let accessories = ''
   if (outfit.head === 5)
@@ -29,6 +35,7 @@ export function dress(svg, outfit) {
   return s.replace('</g></svg>', accessories + '</g></svg>')
 }
 export function figure(raw, outfit, kind = 'stand') {
+  if(kind==='travel')kind=outfit.board>=14?'skate':'surf'
   let s = dress(raw, outfit)
   if (kind !== 'surf') {
     s =
@@ -37,7 +44,9 @@ export function figure(raw, outfit, kind = 'stand') {
     s =
       s.slice(0, s.indexOf('<path fill="#eb3760"')) +
       s.slice(s.indexOf('<path fill="url(#tan)"'))
-    if (kind === 'skate')
+    if (kind==='skate' && outfit.board===15)
+      s=s.replace('</g></svg>',[144,268].map((x,i)=>'<g transform="translate('+x+' '+(262-i*10)+')"><rect width="60" height="24" rx="9" fill="#ae8aff"/><path stroke="#fff" d="M12 10H34"/><circle cx="13" cy="30" r="9" fill="#ffbe28"/><circle cx="47" cy="30" r="9" fill="#ffbe28"/></g>').join('')+'</g></svg>')
+    else if (kind === 'skate')
       s = s.replace(
         '</g></svg>',
         '<g fill="#ffba26"><circle cx="137" cy="291" r="13"/><circle cx="309" cy="291" r="13"/><path fill="' +
