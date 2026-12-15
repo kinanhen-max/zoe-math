@@ -1,5 +1,5 @@
-import {studio} from './studio.js?v=18'
-import { items, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=18'
+import {studio} from './studio.js?v=19'
+import { items, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=19'
 import { clef } from '../preview-v2/clef.js'
 const $ = (s) => document.querySelector(s),
   main = $('main')
@@ -340,7 +340,7 @@ function openWorld(i) {
   level = progress[i].stage
   variation = (progress[i].count - level) % 10
   if (!i) {
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=18"></iframe>')
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=19"></iframe>')
     queue = []
     $('iframe').focus()
     return
