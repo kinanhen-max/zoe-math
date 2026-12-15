@@ -22,13 +22,12 @@ pg.keyboard.press('Escape')
 pg.click('#closet');click('i14')
 assert pg.is_disabled('[data-k="buy"]')
 wallet=pg.inner_text('#wallet')
-click('demo')
-f.locator('#surfer canvas').wait_for()
-assert pg.evaluate('window.zoeTrial.board')==14
-pg.click('#back')
+assert pg.locator('#swatches button').count()==6
+assert pg.locator('[data-k=demo]').count()==0
+click('w3')
+assert pg.get_attribute('#swatches [data-k=w3]', 'aria-pressed')=='true'
 assert pg.inner_text('#wallet')==wallet
 assert pg.evaluate('window.zoeGear.board')==8
-assert pg.evaluate('window.zoeTrial') is None
 pg.click('#back');click('w0')
 f.locator('#surfer canvas').wait_for()
 assert f.locator('#surfer canvas').count()==1

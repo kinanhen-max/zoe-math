@@ -1,13 +1,25 @@
-import {items} from './figure.js?v=17'
+import {items,palettes} from './figure.js?v=18'
 
 // Orthographic ellipsoid renderer. Intersect the camera ray with each surface,
 // keeping the nearest shaded sample per pixel, including on software-only PCs.
 export function studio(canvas,pose='closet'){
  const interactive=pose==='closet', riding=pose!=='stand'
- const ctx=canvas.getContext('2d'), W=canvas.width,H=canvas.height
- const frame=ctx.createImageData(W,H), rgba=frame.data, depth=new Float32Array(W*H)
+ const ctx=canvas.getContext('2d')
+ // Render beyond the displayed size for clean silhouettes on Retina screens.
+ // Reuse the smaller rotation buffer until the view settles.
+ const sizes=new Map()
+ let W,H,frame,rgba,depth,scale
+ function resolution(side){
+   if(W===side)return
+   W=H=side;scale=W/480
+   canvas.width=W;canvas.height=H
+   if(!sizes.has(W))sizes.set(W,{frame:ctx.createImageData(W,H),depth:new Float32Array(W*H)})
+   ;({frame,depth}=sizes.get(W))
+   rgba=frame.data
+ }
  let angle=.32,target=.32,g,drag=null,dirty=true,last=0,blink=false
  function oval(x,y,z,a,b,c,color){
+   x*=scale;y*=scale;z*=scale;a*=scale;b*=scale;c*=scale
    const C=Math.cos(angle),S=Math.sin(angle)
    const X=W/2+x*C+z*S,Y=y,Z=z*C-x*S
    const r=Math.hypot(a*C,c*S),m=(c*c-a*a)*S*C/(r*r),t=a*c/r
@@ -30,17 +42,25 @@ export function studio(canvas,pose='closet'){
      }
    }
  }
- function draw(){
+ function draw(moving=false){
+   resolution(interactive?(moving?768:1440):960)
    depth.fill(-999);rgba.fill(0)
    const skin='#ffc18a',hair='#622335',pink='#ff4376',gold='#ffbe29',dark='#291739',white='#ffffff',top=items[g.top][4],deck=items[g.board][4]
    const e=oval
+   const palette=palettes[g.wheels?.[g.board]??0]
+   function wheel(x,y,z,size,side,index){
+     const color=palette[index]
+     e(x,y,z,size,size,size*.78,color)
+     e(x,y,z+side*size*.68,size*.59,size*.59,size*.2,white)
+     e(x,y,z+side*size*.84,size*.34,size*.34,size*.13,dark)
+     e(x-size*.1,y-size*.1,z+side*size*.95,size*.12,size*.12,size*.05,'#c6eaff')
+   }
    // Exactly one mode is drawn. A fitting has no pedestal behind the wheels.
    const skates=riding&&g.board===15
    if(riding&&g.board===14){
      for(let i of [-1,1])for(let j of [-1,1]){
        e(i*97,432,j*29,12,16,10,dark)
-       e(i*97,447,j*29,18,18,14,gold)
-       e(i*97,447,j*41,8,8,5,dark)
+       wheel(i*97,448,j*29,20,j,i<0?1:2)
      }
      e(0,424,0,148,10,48,dark)
      e(0,419,0,150,8,49,deck)
@@ -56,15 +76,20 @@ export function studio(canvas,pose='closet'){
    function ball(x,y,z,a,b,c,col){e(x,y+off,z,a,b,c,col)}
    for(let s of [-1,1]){
      const foot=s*(riding?63:36)
-     for(let i=0;i<=20;i++)ball(s*35+(foot-s*35)*i/20,349+i*2.9,0,17,18,18,skin)
+     for(let i=0;i<=32;i++)ball(s*35+(foot-s*35)*i/32,349+i*1.81,0,17,19,18,skin)
      ball(s*35,340,0,26,27,28,dark)
      ball(s*35,351,0,25,11,28,pink)
      ball(foot,411,8,27,22,39,skates?deck:top)
      ball(foot,425,8,28,9,40,white)
      for(let k=0;k<3;k++)ball(foot,396+k*3,24+k*5,13,3,4,white)
-     if(skates) for(let j of [-1,1])for(let k of [-1,1])ball(foot+k*17,442,8+j*20,10,12,12,gold)
+     if(skates){
+       ball(foot,392,2,24,24,26,deck)
+       ball(foot,378,1,24,8,27,palette[1])
+       ball(foot,433,7,31,6,37,dark)
+       for(let j of [-1,1])for(let k of [-1,1])wheel(foot+k*18,448,8+j*24,15,j,k<0?1:2)
+     }
      const reach=riding?145:102, palm=riding?258-s*24:324
-     for(let i=0;i<=36;i++)ball(s*(54+(reach-54)*i/36),265+(palm-265)*i/36,0,15,16,16,skin)
+     for(let i=0;i<=54;i++)ball(s*(54+(reach-54)*i/54),265+(palm-265)*i/54,0,15,16,16,skin)
      ball(s*reach,palm,0,19,17,17,skin);ball(s*(reach-5),palm-12,12,11,12,10,skin)
      ball(s*55,262,0,24,26,26,top)
    }
@@ -83,9 +108,15 @@ export function studio(canvas,pose='closet'){
      ball(s*98,168,4,17,23,17,skin);ball(s*102,186,12,7,8,7,gold)
      ball(s*97,126,24,15,43,22,hair)
      ball(s*42,158,95,17,blink?2:22,10,dark)
-     if(!blink){ball(s*42-5,149,104,6,7,4,white);ball(s*42+5,164,104,3,3,2,white)}
+     if(!blink){
+       ball(s*42,165,103,11,10,3,'#723249')
+       ball(s*42,156,104,10,13,4,'#21142d')
+       ball(s*42-5,149,108,6,7,4,white)
+       ball(s*42+5,165,107,3,3,2,white)
+       for(let k=0;k<8;k++)ball(s*(54+k),147-k*.7,100,2.3,2.3,2.3,dark)
+     }
      ball(s*60,185,78,14,7,6,'#ff8076')
-     for(let i=-4;i<=4;i++)ball(s*(41+3*i),127+.33*i*i,93,4,3,4,hair)
+     for(let i=-12;i<=12;i++)ball(s*(41+i),127+.034*i*i,93,3,2.5,4,hair)
      if(g.face===7){ball(s*43,156,107,39,33,8,gold);ball(s*43,156,111,35,29,9,dark);ball(s*43-10,145,119,10,4,2,'#b5bfff');ball(0,151,112,14,4,4,gold)}
    }
    ball(0,198,92,17,11,5,dark);ball(0,193,96,15,4,3,white);ball(0,203,96,9,4,2,pink)
@@ -109,9 +140,9 @@ export function studio(canvas,pose='closet'){
    if(!canvas.isConnected)return
    if(time-last>30){
      let closed=time%3900<115
-     if(dirty||Math.abs(target-angle)>.001||closed!==blink){
+     if(dirty||Math.abs(target-angle)>.001||closed!==blink||interactive&&W===768&&drag===null){
        angle+=drag===null?(target-angle)*.19:target-angle
-       blink=closed;draw();dirty=false
+       blink=closed;draw(drag!==null||Math.abs(target-angle)>.001);dirty=false
      }
      last=time
    }
