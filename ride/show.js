@@ -973,4 +973,5 @@ function finale() {
   )
   handler = finale
 }
-map()
+if (document.body.dataset.start === "closet") closet()
+else map()
