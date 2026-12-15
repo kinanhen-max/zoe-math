@@ -3,7 +3,8 @@ import {items,palettes} from './figure.js?v=20'
 // Orthographic ellipsoid renderer. Intersect the camera ray with each surface,
 // keeping the nearest shaded sample per pixel, including on software-only PCs.
 export function studio(canvas,pose='closet'){
- const interactive=pose==='closet', riding=pose!=='stand'
+ const interactive=pose==='closet', riding=pose!=='stand'&&pose!=='walk'
+ let walking=0,stride=0
  const ctx=canvas.getContext('2d')
  // Render beyond the displayed size for clean silhouettes on Retina screens.
  // Reuse the smaller rotation buffer until the view settles.
@@ -50,7 +51,7 @@ export function studio(canvas,pose='closet'){
    }
  }
  function draw(moving=false){
-   resolution(interactive?(moving?960:1440):(moving?576:960))
+   resolution(pose==='walk'?480:interactive?(moving?960:1440):(moving?576:960))
    depth.fill(-999);rgba.fill(0)
    const skin='#ffc18a',hair='#622335',pink='#ff4376',gold='#ffbe29',dark='#291739',white='#ffffff',top=items[g.top][4],deck=items[g.board][4]
    const e=oval
@@ -82,8 +83,8 @@ export function studio(canvas,pose='closet'){
    let off=!riding?0:g.board===14?-20:skates?0:-4
    function ball(x,y,z,a,b,c,col){e(x,y+off,z,a,b,c,col)}
    for(let s of [-1,1]){
-     const foot=s*(riding?63:36)
-     for(let i=0;i<=32;i++)ball(s*35+(foot-s*35)*i/32,349+i*1.81,skates?s*9*i/32:0,17,19,18,skin)
+     const foot=s*(riding?63:36),step=s*stride*33,up=Math.max(0,-s*stride)*11
+     for(let i=0;i<=32;i++)ball(s*35+(foot-s*35)*i/32,349+i*(1.81-up/32),skates?s*9*i/32:step*i/32,17,19,18,skin)
      ball(s*35,340,0,26,27,28,dark)
      ball(s*35,351,0,25,11,28,pink)
      if(skates){
@@ -114,9 +115,9 @@ export function studio(canvas,pose='closet'){
          boot(-5,402,side*25,5,5,2,pink)
        }
      }else{
-       ball(foot,411,8,27,22,39,top)
-       ball(foot,425,8,28,9,40,white)
-       for(let k=0;k<3;k++)ball(foot,396+k*3,24+k*5,13,3,4,white)
+       ball(foot,411-up,8+step,27,22,39,top)
+       ball(foot,425-up,8+step,28,9,40,white)
+       for(let k=0;k<3;k++)ball(foot,396+k*3-up,24+k*5+step,13,3,4,white)
      }
      // Shoulder, elbow and wrist move on fixed-length arcs.
      const lift=s===1?wave:0, glide=pose==='travel'
@@ -130,9 +131,9 @@ export function studio(canvas,pose='closet'){
          ball(s*(x1+(x2-x1)*f),y1+(y2-y1)*f,z1+(z2-z1)*f,r,r,r,skin)
        }
      }
-     limb(54,263,0,ex,ey,4,15)
-     limb(ex,ey,4,wx,wy,13,13)
-     const hand=(along,across,z,r)=>ball(s*(wx+along*Math.cos(elbow)-across*Math.sin(elbow)),wy+along*Math.sin(elbow)+across*Math.cos(elbow),z,r,r,r,skin)
+     limb(54,263,0,ex,ey,4-step*.55,15)
+     limb(ex,ey,4-step*.55,wx,wy,13-step,13)
+     const hand=(along,across,z,r)=>ball(s*(wx+along*Math.cos(elbow)-across*Math.sin(elbow)),wy+along*Math.sin(elbow)+across*Math.cos(elbow),z-step,r,r,r,skin)
      hand(4,0,14,15)
      hand(4,-12,21,7)
      for(let i=-1;i<=1;i++)hand(15-Math.abs(i)*2,i*(7+lift*2),14,6)
@@ -185,6 +186,7 @@ export function studio(canvas,pose='closet'){
  }
  function tick(time){
    if(!canvas.isConnected)return
+   if(pose==='walk'&&canvas.parentNode.hidden){requestAnimationFrame(tick);return}
    if(started===null)started=time
    if(time-last>32){
      const spinning=drag!==null||Math.abs(target-angle)>.001
@@ -199,7 +201,8 @@ export function studio(canvas,pose='closet'){
      beat=Math.sin((phase-1850)*Math.PI/260)
      lean=still?0:pulse(6250,2200)*Math.sin((phase-6250)*Math.PI/1100)
      headAngle=-.085*wave+.17*lean
-     const active=wave>0||lean!==0
+     stride=walking&&!still?Math.sin(time/67):0
+     const active=wave>0||lean!==0||walking!==0
      if(dirty||spinning||closed!==blink||active||gesturing){
        angle+=drag===null?(target-angle)*.2:target-angle
        if(Math.abs(target-angle)<.001)angle=target
@@ -218,5 +221,5 @@ export function studio(canvas,pose='closet'){
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>drag=null
  }
  requestAnimationFrame(tick)
- return {set(outfit){g=outfit;dirty=false;draw()},turn(s){target+=s*Math.PI/4},spin(){if(!still)target+=Math.PI*2}}
+ return {walk(dir){walking=dir;target=dir?dir*1.18:.25;dirty=true},set(outfit){g=outfit;dirty=false;draw()},turn(s){target+=s*Math.PI/4},spin(){if(!still)target+=Math.PI*2}}
 }

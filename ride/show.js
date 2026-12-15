@@ -1,5 +1,6 @@
+import {rooms, entrance} from './rooms.js?v=21'
 import {storage} from './save.js?v=20'
-import {studio} from './studio.js?v=20'
+import {studio} from './studio.js?v=21'
 import { items, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=20'
 import { clef } from '../preview-v2/clef.js'
 const $ = (s) => document.querySelector(s),
@@ -210,6 +211,7 @@ function map() {
       : progress[idx].count && !completed.has(idx)
         ? idx
         : first
+  $('footer').insertAdjacentHTML('afterbegin',entrance)
   const host = $('.host')
   $('#islands').append(host)
   function select(i, speak = true) {
@@ -224,16 +226,29 @@ function map() {
       .forEach((el, j) => el.classList.toggle('selected', j === cursor))
     if (speak) {
       $('footer p').textContent = worlds[cursor][2]
-      $('footer button').textContent = 'כְּנִיסָה ←'
+      $('footer [data-k=next]').textContent = 'כְּנִיסָה ←'
     }
   }
   select(cursor, false)
   if (progress[cursor].count && first !== -1) {
     select(cursor, true)
-    $('footer button').textContent = 'הַמְשִׁיכִי ←'
+    $('footer [data-k=next]').textContent = 'הַמְשִׁיכִי ←'
   }
   let finaleReady = first === -1
   handler = (k) => {
+    if(k==='rooms'){
+      view('rooms','')
+      const room=rooms(main,gear,()=>coins,price=>{
+        if(coins<price)return false
+        coins-=price
+        save()
+        wallet()
+        return true
+      })
+      handler=room.click
+      keys=room.key
+      return
+    }
     if (k === 'next' && finaleReady) return finale()
     if (k === 'next') return openWorld(cursor)
     const n = +k.slice(1)
@@ -242,7 +257,7 @@ function map() {
     wait(320, () => openWorld(n))
   }
   keys = (k) => {
-    if (k === 'Enter' && document.activeElement !== $('#closet')) {
+    if (k === 'Enter' && !document.activeElement.matches('#closet,#outing,#back')) {
       handler('next')
       return true
     }
@@ -315,8 +330,9 @@ main.onclick = (e) => {
   if (!locked && el) handler?.(el.dataset.k)
 }
 document.onkeydown = (e) => {
+  if (e.key === 'Escape' && screen==='rooms' && keys(e.key))return
   if (e.key === 'Escape') return leave()
-  if (e.repeat || locked) return
+  if ((e.repeat && !(screen==='rooms' && e.key.startsWith('Arrow'))) || locked) return
   if (screen === 'waves' && (e.key.startsWith('Arrow') || e.key === 'Enter')) {
     e.preventDefault()
     const child = $('iframe').contentWindow
@@ -1008,4 +1024,10 @@ function finale() {
   handler = finale
 }
 if (document.body.dataset.start === "closet") closet()
-else map()
+else {
+  const params=new URLSearchParams(location.search)
+  const trial=params.get('test')==='1'&&params.get('rooms')==='1'
+  if(trial)coins=20
+  map()
+  if(trial)handler('rooms')
+}
