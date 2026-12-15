@@ -11,7 +11,7 @@ def done():
  tap('next')
 tap('w0')
 f=pg.frame_locator('iframe')
-f.locator('#surfer svg').wait_for()
+f.locator('#surfer canvas').wait_for()
 for d in [11,12,13,19,18,21,28,37,18,28]:
  for v in [-10]*((d+5)//10)+([1]*(10-d%10) if d%10>=5 else [-1]*(d%10)):
   pg.keyboard.press({-10:'ArrowLeft',-1:'ArrowDown',1:'ArrowRight'}[v])

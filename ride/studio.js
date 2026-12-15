@@ -1,11 +1,12 @@
-import {items} from './figure.js?v=15'
+import {items} from './figure.js?v=17'
 
 // Orthographic ellipsoid renderer. Intersect the camera ray with each surface,
 // keeping the nearest shaded sample per pixel, including on software-only PCs.
-export function studio(canvas){
+export function studio(canvas,pose='closet'){
+ const interactive=pose==='closet', riding=pose!=='stand'
  const ctx=canvas.getContext('2d'), W=canvas.width,H=canvas.height
  const frame=ctx.createImageData(W,H), rgba=frame.data, depth=new Float32Array(W*H)
- let angle=-.28,target=.18,g,drag=null,dirty=true,last=0,blink=false
+ let angle=.32,target=.32,g,drag=null,dirty=true,last=0,blink=false
  function oval(x,y,z,a,b,c,color){
    const C=Math.cos(angle),S=Math.sin(angle)
    const X=W/2+x*C+z*S,Y=y,Z=z*C-x*S
@@ -33,27 +34,38 @@ export function studio(canvas){
    depth.fill(-999);rgba.fill(0)
    const skin='#ffc18a',hair='#622335',pink='#ff4376',gold='#ffbe29',dark='#291739',white='#ffffff',top=items[g.top][4],deck=items[g.board][4]
    const e=oval
-   e(0,486,0,215,25,215,'#54259d');e(0,478,0,216,20,216,'#76fff4');e(0,473,0,210,19,210,'#8860ca')
-   if(g.board!==15){
-     const skate=g.board===14
-     e(0,skate?431:446,0,skate?149:207,13,skate?47:65,pink)
-     e(0,skate?425:440,0,skate?146:205,10,skate?46:63,deck)
-     for(let i of [-1,1])for(let j of [-1,1])if(skate){
-       e(i*99,447,j*29,16,16,13,gold);e(i*99,447,j*40,7,7,5,dark)
+   // Exactly one mode is drawn. A fitting has no pedestal behind the wheels.
+   const skates=riding&&g.board===15
+   if(riding&&g.board===14){
+     for(let i of [-1,1])for(let j of [-1,1]){
+       e(i*97,432,j*29,12,16,10,dark)
+       e(i*97,447,j*29,18,18,14,gold)
+       e(i*97,447,j*41,8,8,5,dark)
      }
+     e(0,424,0,148,10,48,dark)
+     e(0,419,0,150,8,49,deck)
+     for(let i of [-1,1])for(let k=0;k<=14;k++){
+       e(i*(126+k*2),419-k*.8,0,9,7,34-k,deck)
+     }
+   }else if(riding&&!skates){
+     e(0,445,0,212,14,65,pink)
+     e(0,438,0,214,12,66,deck)
+     e(0,438,57,125,4,11,'#ff8d40')
    }
-   let off=g.board===14?-14:g.board===15?-1:0
+   let off=!riding?0:g.board===14?-20:skates?0:-4
    function ball(x,y,z,a,b,c,col){e(x,y+off,z,a,b,c,col)}
    for(let s of [-1,1]){
-     ball(s*35,376,0,19,53,21,skin)
+     const foot=s*(riding?63:36)
+     for(let i=0;i<=20;i++)ball(s*35+(foot-s*35)*i/20,349+i*2.9,0,17,18,18,skin)
      ball(s*35,340,0,26,27,28,dark)
      ball(s*35,351,0,25,11,28,pink)
-     ball(s*36,411,8,27,22,39,g.board===15?deck:top)
-     ball(s*36,425,8,28,9,40,white)
-     for(let k=0;k<3;k++)ball(s*36,396+k*3,24+k*5,13,3,4,white)
-     if(g.board===15) for(let j of [-1,1])for(let k of [-1,1])ball(s*36+k*17,442,8+j*20,10,12,12,gold)
-     for(let i=0;i<=36;i++)ball(s*(54+i*1.25),265+i*1.5,0,15,16,16,skin)
-     ball(s*102,324,0,18,20,17,skin);ball(s*98,312,12,11,12,10,skin)
+     ball(foot,411,8,27,22,39,skates?deck:top)
+     ball(foot,425,8,28,9,40,white)
+     for(let k=0;k<3;k++)ball(foot,396+k*3,24+k*5,13,3,4,white)
+     if(skates) for(let j of [-1,1])for(let k of [-1,1])ball(foot+k*17,442,8+j*20,10,12,12,gold)
+     const reach=riding?145:102, palm=riding?258-s*24:324
+     for(let i=0;i<=36;i++)ball(s*(54+(reach-54)*i/36),265+(palm-265)*i/36,0,15,16,16,skin)
+     ball(s*reach,palm,0,19,17,17,skin);ball(s*(reach-5),palm-12,12,11,12,10,skin)
      ball(s*55,262,0,24,26,26,top)
    }
    ball(0,326,0,58,29,45,dark);ball(0,315,0,60,16,47,pink)
@@ -65,7 +77,7 @@ export function studio(canvas){
    }else if(g.hair===13){
      for(let i=0;i<8;i++)ball((i%2-.5)*20,128+i*27,-107-i*3,39-i*2,31,30,hair)
      ball(0,335,-130,24,13,23,pink)
-   }else for(let s of [-1,1]){ball(s*76,90,-22,40,35,42,pink);ball(s*86,69,-25,47,47,48,hair)}
+   }else for(let s of [-1,1]){ball(s*92,79,-20,38,36,43,pink);ball(s*103,59,-22,41,38,42,hair)}
    ball(0,139,-16,111,107,99,hair);ball(0,150,10,102,93,94,skin)
    for(let s of [-1,1]){
      ball(s*98,168,4,17,23,17,skin);ball(s*102,186,12,7,8,7,gold)
@@ -87,9 +99,9 @@ export function studio(canvas){
      for(let s of [-1,1])ball(-61+s*25,83,86,23,26,14,pink)
      ball(-61,83,93,14,15,12,gold)
    }else{
-     ball(0,53,0,64,20,59,gold)
-     for(let i=0;i<7;i++)ball(50*Math.cos(i*.898),39,48*Math.sin(i*.898),13,21,13,gold)
-     ball(0,51,57,11,13,9,pink)
+     e(0,43,28,64,14,64,gold)
+     for(let i=0;i<7;i++)e(50*Math.cos(i*.898),27,28+51*Math.sin(i*.898),13,22,13,gold)
+     e(0,42,91,11,12,9,pink)
    }
    ctx.putImageData(frame,0,0)
  }
@@ -105,9 +117,11 @@ export function studio(canvas){
    }
    requestAnimationFrame(tick)
  }
+ if(interactive){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX;target=angle}
  canvas.onpointermove=e=>{if(drag!==null){target+=(e.clientX-drag)*.016;drag=e.clientX}}
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>drag=null
+ }
  requestAnimationFrame(tick)
- return {set(outfit){g=outfit;dirty=true},turn(s){target+=s*Math.PI/4},spin(){target+=Math.PI*2}}
+ return {set(outfit){g=outfit;dirty=false;draw()},turn(s){target+=s*Math.PI/4},spin(){target+=Math.PI*2}}
 }

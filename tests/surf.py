@@ -10,7 +10,7 @@ def check():
  assert q('document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight')
  assert not q('''()=>{let a=[...document.querySelectorAll('#mission,#sound,#waterHint,#now,#gate,#moves button,#launch,#rail b')].filter(e=>e.offsetWidth&&e.offsetHeight).map(e=>e.getBoundingClientRect());return a.some((r,i)=>r.x<0||r.right>innerWidth||r.bottom>innerHeight||a.slice(i+1).some(s=>s.x<r.right&&r.x<s.right&&s.y<r.bottom&&r.y<s.bottom))}''')
 for w,h in [(893,770),(1280,800),(1440,900),(1024,650)]:
- pg.set_viewport_size(dict(width=w,height=h));pg.reload();pg.wait_for_selector('#surfer svg');pg.evaluate('document.fonts.ready')
+ pg.set_viewport_size(dict(width=w,height=h));pg.reload();pg.wait_for_selector('#surfer canvas');pg.evaluate('document.fonts.ready')
  if w==893:pg.click('#sound');pg.click('#sound')
  for i,(n,d) in enumerate([(24,11),(35,12),(36,13),(42,19),(54,18),(63,21),(73,28),(84,37),(123,18),(134,28)]):
   check();snap(f'play{w}-{i}')

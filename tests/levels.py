@@ -7,7 +7,7 @@ assert pg.get_attribute('.selected','data-k')=='w1'
 pg.keyboard.press('ArrowRight')
 pg.keyboard.press('Enter')
 f=pg.frame_locator('iframe')
-f.locator('#surfer svg').wait_for()
+f.locator('#surfer canvas').wait_for()
 assert f.locator('#gate').is_visible()
 snap('small')
 f.locator('#waterHint').click()
@@ -19,11 +19,19 @@ assert f.locator('#now').inner_text()=='13'
 f.locator('#launch').click()
 assert f.locator('#task').inner_text()=='25 − 11'
 pg.keyboard.press('Escape')
-pg.click('#closet');click('i1');click('buy')
-assert '0' in pg.inner_text('#wallet')
+pg.click('#closet');click('i14')
+assert pg.is_disabled('[data-k="buy"]')
+wallet=pg.inner_text('#wallet')
+click('demo')
+f.locator('#surfer canvas').wait_for()
+assert pg.evaluate('window.zoeTrial.board')==14
+pg.click('#back')
+assert pg.inner_text('#wallet')==wallet
+assert pg.evaluate('window.zoeGear.board')==8
+assert pg.evaluate('window.zoeTrial') is None
 pg.click('#back');click('w0')
-f.locator('#surfer svg').wait_for()
-assert '#ff528e' in f.locator('#surfer').inner_html()
+f.locator('#surfer canvas').wait_for()
+assert f.locator('#surfer canvas').count()==1
 assert f.locator('#task').inner_text()=='25 − 11'
 pg.keyboard.press('ArrowLeft');pg.wait_for_timeout(700)
 pg.keyboard.press('ArrowDown');pg.wait_for_timeout(550)

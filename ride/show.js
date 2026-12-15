@@ -1,9 +1,9 @@
-import {studio} from './studio.js'
-import { items, figure } from './figure.js?v=15'
+import {studio} from './studio.js?v=17'
+import { items, actor, defaultLook } from './figure.js?v=17'
 import { clef } from '../preview-v2/clef.js'
 const $ = (s) => document.querySelector(s),
   main = $('main')
-const art = await (await fetch('rider.svg')).text()
+
 const worlds = [
   [
     'מֵרוֹץ הַגַּלִּים',
@@ -48,7 +48,7 @@ const worlds = [
     'מַנְגִּינַת הַסִּיּוּם מוּכָנָה!',
   ],
 ]
-let gear = (window.zoeGear = { top: 0, head: 4, board: 8, hair: 11 }),
+let gear = (window.zoeGear = defaultLook()),
   owned = new Set([0, 4, 8, 11]),
   coins = 0,
   pts = 0,
@@ -87,7 +87,7 @@ function wrong(text) {
   say(text)
 }
 
-const actor = (kind = 'stand', outfit = gear) => figure(art, outfit, kind)
+
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 const button = (k, t, c = '') =>
   '<button class="' + c + '" data-k="' + k + '">' + t + '</button>'
@@ -109,6 +109,8 @@ function wallet() {
     '</span>'
 }
 function view(name, content) {
+  window.zoeTrial=null
+  $('#back').textContent='→ לַמַּפָּה'
   main.className = ''
   epoch++
   locked = false
@@ -117,6 +119,7 @@ function view(name, content) {
   screen = name
   document.body.className = name
   main.innerHTML = content
+  main.querySelectorAll('canvas.zoe').forEach(canvas => studio(canvas,canvas.dataset.pose).set(gear))
   $('#back').hidden = name === 'map'
   $('#closet').hidden = name !== 'map'
   wallet()
@@ -238,10 +241,11 @@ function map() {
     return true
   }
 }
-function closet(){
-  let chosen=null, tab=0
+function closet(retry=null){
+  let chosen=typeof retry==='number'?retry:null, tab=0, handlerPreview
   const groups=[['גַּלְגַּלִּים וְגַלְשָׁנִים',[14,15,8,9,10]],['שֵׂעָר',[11,12,13]],['חֻלְצוֹת',[0,1,2,3]],['אֲבִיזָרִים',[4,5,6,7]]]
-  view('closet','<div class="mirror"><canvas width="480" height="540"></canvas><div dir="ltr">'+button('left','↶')+' <small>גִּרְרִי כְּדֵי לְסוֹבֵב</small> '+button('right','↷')+'</div></div><div id="rack"><h2>הָאָרוֹן שֶׁל זוֹאִי</h2><nav></nav><div id="items"></div><p role="status"></p><div id="buy"></div></div>')
+  view('closet','<div class="mirror"><canvas width="480" height="480"></canvas><div dir="ltr">'+button('left','↶')+' <small>גִּרְרִי כְּדֵי לְסוֹבֵב</small> '+button('right','↷')+'</div></div><div id="rack"><h2>הָאָרוֹן שֶׁל זוֹאִי</h2><nav></nav><div id="items"></div><p role="status"></p><div id="buy"></div></div>')
+  if(chosen!==null)tab=groups.findIndex(group=>group[1].includes(chosen))
   const model=studio($('.mirror canvas'))
   function show(msg){
     const pick=items[chosen], preview={...gear}
@@ -256,10 +260,21 @@ function closet(){
     $('#rack p').textContent=msg||(cost>coins?'מַטְבְּעוֹת שֶׁחֲסֵרִים לָךְ לַקְּנִיָּה: '+(cost-coins)+'. מַטְבֵּעַ לְכָל מְשִׂימָה.':pick?pick[2]:'בַּחֲרִי פְּרִיט לִמְדִידָה.')
     $('#buy').innerHTML=pick?button('buy',cost?'קְנִי בְּ־'+cost+' מַטְבְּעוֹת':chosen===7&&gear.face===7?'הָסִירִי':'בַּחֲרִי','gold'):''
     if(pick)$('#buy button').disabled=cost>coins
+    if(pick) $('#buy').insertAdjacentHTML('beforeend',button('demo','נִסָּיוֹן בַּגַּלִּים'))
+    else $('#buy').innerHTML=button('ride','לַגַּלִּים ←','gold')
+    if(pick) handlerPreview=preview
   }
   show()
   keys=k=>{if(!['ArrowLeft','ArrowRight'].includes(k))return false;model.turn(k==='ArrowLeft'?-1:1);return true}
   handler=k=>{
+    if(k==='ride')return openWorld(0)
+    if(k==='demo'&&chosen!==null){
+      view('fitting','<iframe title="נִסָּיוֹן בַּגַּלִּים" src="waves.html?v=17&fitting=1"></iframe>')
+      window.zoeTrial=handlerPreview;trialItem=chosen
+      $('#back').textContent='→ לָאָרוֹן'
+      $('iframe').focus()
+      return
+    }
     if(k==='left'||k==='right')return model.turn(k==='left'?-1:1)
     if(k.startsWith('t')){tab=+k.slice(1);chosen=null;return show()}
     if(k.startsWith('i')){chosen=+k.slice(1);return show()}
@@ -274,16 +289,18 @@ function closet(){
     chosen=null;model.spin();show('הִנֵּה הַמַּרְאֶה הֶחָדָשׁ שֶׁלָּךְ!')
   }
 }
-$('#back').onclick = map
+let trialItem=null
+const leave = () => screen==='fitting'?closet(trialItem):map()
+$('#back').onclick = leave
 $('#closet').onclick = closet
 main.onclick = (e) => {
   const el = e.target.closest('[data-k]')
   if (!locked && el) handler?.(el.dataset.k)
 }
 document.onkeydown = (e) => {
-  if (e.key === 'Escape') return map()
+  if (e.key === 'Escape') return leave()
   if (e.repeat || locked) return
-  if (screen === 'waves' && (e.key.startsWith('Arrow') || e.key === 'Enter')) {
+  if ((screen === 'waves'||screen==='fitting') && (e.key.startsWith('Arrow') || e.key === 'Enter')) {
     e.preventDefault()
     const child = $('iframe').contentWindow
     if (child.steer) child.steer(e.key)
@@ -320,7 +337,7 @@ function openWorld(i) {
   level = progress[i].stage
   variation = (progress[i].count - level) % 10
   if (!i) {
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=15"></iframe>')
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=17"></iframe>')
     queue = []
     $('iframe').focus()
     return
@@ -328,18 +345,19 @@ function openWorld(i) {
   game()
 }
 window.zoeWave = (n, a) => {
+  if (screen === 'fitting') return
   if (screen === 'waves') {
     if (a) mark()
     finish()
   }
 }
-window.zoeAssist = mark
+window.zoeAssist = () => {if(screen==='waves') mark()}
 window.zoeStage = () => progress[0].stage
 window.zoeCount = () => progress[0].count
 window.zoeIndex = () => progress[0].count % 10
-window.zoeDone = map
+window.zoeDone = leave
 window.zoeReady = (child) => {
-  if (screen !== 'waves' || $('iframe').contentWindow !== child) return
+  if (!['waves','fitting'].includes(screen) || $('iframe').contentWindow !== child) return
   child.focus()
   if (queue.length) child.steer(queue[0])
   queue = []
@@ -419,7 +437,7 @@ function skate() {
   scene(
     'גַּלִּי אֶת גֹּדֶל הַקְּפִיצָה. לַחֲצִי עַל הָרַמְפָּה הַבָּאָה.',
     '<div id="park" dir="ltr"><div id="skater">' +
-      actor('skate') +
+      actor('travel') +
       '</div>' +
       range(5)
         .map((i) => button('r' + i, i < 3 ? nums[i] : '?', 'ramp'))
@@ -432,7 +450,7 @@ function skate() {
     locked = true
     const el = $('#skater')
     el.style.left = 10 + 20 * p + '%'
-    el.animate(
+    el.querySelector('canvas').animate(
       [
         { transform: 'translateY(0)' },
         { transform: 'translateY(-15vh) rotate(-18deg)', offset: 0.48 },
@@ -684,7 +702,7 @@ function gym() {
       return wrong('לֹא יִשָּׁאֲרוּ מַסְפִּיק צְעָדִים לַחֲזָרָה. נַסִּי לָשׁוּב צַעַד אֶחָד.')
     path.push(i)
     paint()
-    $('#acro svg').animate(
+    $('#acro canvas').animate(
       [
         { transform: 'rotate(0)' },
         { transform: 'rotate(' + (p > i ? '-' : '') + '360deg)' },

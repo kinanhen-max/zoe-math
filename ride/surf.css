@@ -100,15 +100,15 @@ button:active {
   z-index: 2;
 }
 #surfer,
-#surfer svg {
+#surfer canvas {
   width: 100%;
   height: 100%;
   overflow: visible;
 }
-#surfer svg {
+#surfer canvas {
   filter: drop-shadow(0 7px 3px #003f6077);
 }
-.facingLeft svg {
+.facingLeft canvas {
   transform: scaleX(-1);
 }
 #surfer :is(.arm, .hair, .foam, .eyes) {
@@ -563,7 +563,7 @@ body {
 #surfer .hair {
   transform-origin: right;
 }
-#surfer svg {
+#surfer canvas {
   overflow: visible;
 }
 #score {
@@ -572,3 +572,4 @@ body {
 #score span {
   width: clamp(10px, 2.5vw, 23px);
 }
+#surfer canvas{display:block;position:absolute;bottom:-2%;width:82%;height:auto;left:9%}

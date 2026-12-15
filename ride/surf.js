@@ -1,4 +1,5 @@
-import { dress } from './figure.js?v=15'
+import {actor,defaultLook} from './figure.js?v=17'
+import {studio} from './studio.js?v=17'
 // The water is a number line. The board moves in whole tens or single units.
 // A safe landing is determined by the arithmetic, independent of the route.
 function ocean({ play, water }) {
@@ -191,12 +192,12 @@ function ocean({ play, water }) {
     $('#launch').hidden = false
     $('#launch').focus({ preventScroll: true })
     $('#launch').textContent =
-      round === 9
+      window.parent.zoeTrial ? 'לָאָרוֹן ←' : round === 9
         ? window.parent.zoeDone
           ? 'לַמַּפָּה ←'
           : 'עוֹד סִבּוּב ↻'
         : 'לַגַּל הַבָּא ←'
-    if (round === 9) label('סִיַּמְתְּ אֶת הַמֵּרוֹץ! עָבַרְתְּ בְּכָל עֲשֶׂרֶת הַשְּׁעָרִים!')
+    if (round === 9 && !window.parent.zoeTrial) label('סִיַּמְתְּ אֶת הַמֵּרוֹץ! עָבַרְתְּ בְּכָל עֲשֶׂרֶת הַשְּׁעָרִים!')
     const efficient =
       trail.length - 1 ===
       Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
@@ -283,6 +284,7 @@ function ocean({ play, water }) {
     }
   }
   $('#launch').onclick = () => {
+    if (window.parent.zoeTrial) return window.parent.zoeDone()
     if (round === 9) {
       if (window.parent.zoeDone) {
         window.parent.zoeDone()
@@ -507,14 +509,9 @@ document.onkeydown = (e) => {
   if (e.key === 'Enter' && document.activeElement.tagName === 'BUTTON') return
   game.key(e)
 }
-fetch('rider.svg')
-  .then((r) => r.text())
-  .then((s) => {
-    document.querySelector('#surfer').innerHTML = dress(
-      s,
-      window.parent.zoeGear || { top: 0, head: 4, board: 8 },
-    ).replace(/id="(arm|hair|board|eyes|foam)"/g, 'class="$1"')
-  })
+const surfer=document.querySelector('#surfer')
+surfer.innerHTML=actor('travel')
+studio(surfer.querySelector('canvas'),'travel').set(window.parent.zoeTrial || window.parent.zoeGear || defaultLook())
 game.setup(window.parent.zoeIndex?.() || 0)
 window.steer = (k) => game.key({ key: k, preventDefault() {} })
 window.parent.zoeReady?.(window)
