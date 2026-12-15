@@ -1,5 +1,5 @@
-import {studio} from './studio.js?v=17'
-import { items, actor, defaultLook } from './figure.js?v=17'
+import {studio} from './studio.js?v=18'
+import { items, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=18'
 import { clef } from '../preview-v2/clef.js'
 const $ = (s) => document.querySelector(s),
   main = $('main')
@@ -109,7 +109,6 @@ function wallet() {
     '</span>'
 }
 function view(name, content) {
-  window.zoeTrial=null
   $('#back').textContent='→ לַמַּפָּה'
   main.className = ''
   epoch++
@@ -241,43 +240,47 @@ function map() {
     return true
   }
 }
-function closet(retry=null){
-  let chosen=typeof retry==='number'?retry:null, tab=0, handlerPreview
-  const groups=[['גַּלְגַּלִּים וְגַלְשָׁנִים',[14,15,8,9,10]],['שֵׂעָר',[11,12,13]],['חֻלְצוֹת',[0,1,2,3]],['אֲבִיזָרִים',[4,5,6,7]]]
-  view('closet','<div class="mirror"><canvas width="480" height="480"></canvas><div dir="ltr">'+button('left','↶')+' <small>גִּרְרִי כְּדֵי לְסוֹבֵב</small> '+button('right','↷')+'</div></div><div id="rack"><h2>הָאָרוֹן שֶׁל זוֹאִי</h2><nav></nav><div id="items"></div><p role="status"></p><div id="buy"></div></div>')
-  if(chosen!==null)tab=groups.findIndex(group=>group[1].includes(chosen))
+function closet(){
+  let chosen=null, tab=0, wheelChoice=null
+  const groups=[['צִיּוּד',[14,15,8,9,10]],['שֵׂעָר',[11,12,13]],['חֻלְצוֹת',[0,1,2,3]],['אֲבִיזָרִים',[4,5,6,7]]]
+  view('closet','<div class="mirror"><canvas width="480" height="480"></canvas><div dir="ltr">'+button('left','↶')+' <small>גִּרְרִי כְּדֵי לְסוֹבֵב</small> '+button('right','↷')+'</div></div><div id="rack"><h2>הָאָרוֹן שֶׁל זוֹאִי</h2><nav></nav><div id="items"></div><div id="swatches"></div><p role="status"></p><div id="buy"></div></div>')
+
   const model=studio($('.mirror canvas'))
   function show(msg){
     const pick=items[chosen], preview={...gear}
     if(pick)preview[pick[0]]=chosen===7&&gear.face===7?null:chosen
+    const vehicle=preview.board
+    const wheelTab=tab===0&&vehicle>=14
+    if(wheelTab&&wheelChoice!==null)preview.wheels={...gear.wheels,[vehicle]:wheelChoice}
     model.set(preview)
+    $('#swatches').innerHTML=wheelTab?'<span>צֶבַע הַגַּלְגַּלִּים</span>'+palettes.map(([label,a,b],i)=>
+      '<button data-k="w'+i+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(preview.wheels[vehicle]===i)+'" style="--a:'+a+';--b:'+b+'"></button>').join(''):''
     $('#rack nav').innerHTML=groups.map(([name],i)=>button('t'+i,name,tab===i?'active':'')).join('')
     $('#items').innerHTML=groups[tab][1].map(i=>{
       const [slot,name,title,c,color]=items[i]
-      return button('i'+i,'<strong>'+(i===14?'🛹':i===15?'🛼':slot==='board'?'🏄':slot==='top'?'<i style="background:'+color+'"></i>':['🌼','🎀','👑','🕶️'][i-4]||['🎗️','🌸','✨'][i-11])+'</strong>'+name+'<small>'+(gear[slot]===i?'✓ עָלַי':owned.has(i)?'שֶׁלִּי':c+' 🪙')+'</small>',chosen===i?'picked':'')
+      return button('i'+i,thumbnail(i,preview)+'<span>'+(slot==='board'?title:name)+'</span><small>'+(gear[slot]===i?'✓ עָלַי':owned.has(i)?'שֶׁלִּי':c+' '+coinArt)+'</small>',chosen===i?'picked':'')
     }).join('')
     const cost=pick&&!owned.has(chosen)?pick[3]:0
     $('#rack p').textContent=msg||(cost>coins?'מַטְבְּעוֹת שֶׁחֲסֵרִים לָךְ לַקְּנִיָּה: '+(cost-coins)+'. מַטְבֵּעַ לְכָל מְשִׂימָה.':pick?pick[2]:'בַּחֲרִי פְּרִיט לִמְדִידָה.')
     $('#buy').innerHTML=pick?button('buy',cost?'קְנִי בְּ־'+cost+' מַטְבְּעוֹת':chosen===7&&gear.face===7?'הָסִירִי':'בַּחֲרִי','gold'):''
     if(pick)$('#buy button').disabled=cost>coins
-    if(pick) $('#buy').insertAdjacentHTML('beforeend',button('demo','נִסָּיוֹן בַּגַּלִּים'))
-    else $('#buy').innerHTML=button('ride','לַגַּלִּים ←','gold')
-    if(pick) handlerPreview=preview
   }
   show()
   keys=k=>{if(!['ArrowLeft','ArrowRight'].includes(k))return false;model.turn(k==='ArrowLeft'?-1:1);return true}
   handler=k=>{
-    if(k==='ride')return openWorld(0)
-    if(k==='demo'&&chosen!==null){
-      view('fitting','<iframe title="נִסָּיוֹן בַּגַּלִּים" src="waves.html?v=17&fitting=1"></iframe>')
-      window.zoeTrial=handlerPreview;trialItem=chosen
-      $('#back').textContent='→ לָאָרוֹן'
-      $('iframe').focus()
-      return
+    if(k.startsWith('w')){
+      const vehicle=chosen??gear.board
+      if(vehicle!==14&&vehicle!==15)return
+      wheelChoice=Number(k.slice(1))
+      if(gear.board===vehicle){
+        gear.wheels[vehicle]=wheelChoice
+        return show('צֶבַע הַגַּלְגַּלִּים הִשְׁתַּנָּה!')
+      }
+      return show()
     }
     if(k==='left'||k==='right')return model.turn(k==='left'?-1:1)
-    if(k.startsWith('t')){tab=+k.slice(1);chosen=null;return show()}
-    if(k.startsWith('i')){chosen=+k.slice(1);return show()}
+    if(k.startsWith('t')){wheelChoice=null;tab=+k.slice(1);chosen=null;return show()}
+    if(k.startsWith('i')){wheelChoice=null;chosen=+k.slice(1);return show()}
     if(k!=='buy'||chosen===null)return
     const [slot,,,cost]=items[chosen]
     if(!owned.has(chosen)){
@@ -286,11 +289,11 @@ function closet(retry=null){
     }
     if(chosen===7&&gear.face===7)delete gear.face
     else gear[slot]=chosen
-    chosen=null;model.spin();show('הִנֵּה הַמַּרְאֶה הֶחָדָשׁ שֶׁלָּךְ!')
+    if(slot==='board'&&chosen>=14&&wheelChoice!==null)gear.wheels[chosen]=wheelChoice
+    wheelChoice=null;chosen=null;model.spin();show('הִנֵּה הַמַּרְאֶה הֶחָדָשׁ שֶׁלָּךְ!')
   }
 }
-let trialItem=null
-const leave = () => screen==='fitting'?closet(trialItem):map()
+const leave = map
 $('#back').onclick = leave
 $('#closet').onclick = closet
 main.onclick = (e) => {
@@ -300,7 +303,7 @@ main.onclick = (e) => {
 document.onkeydown = (e) => {
   if (e.key === 'Escape') return leave()
   if (e.repeat || locked) return
-  if ((screen === 'waves'||screen==='fitting') && (e.key.startsWith('Arrow') || e.key === 'Enter')) {
+  if (screen === 'waves' && (e.key.startsWith('Arrow') || e.key === 'Enter')) {
     e.preventDefault()
     const child = $('iframe').contentWindow
     if (child.steer) child.steer(e.key)
@@ -337,7 +340,7 @@ function openWorld(i) {
   level = progress[i].stage
   variation = (progress[i].count - level) % 10
   if (!i) {
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=17"></iframe>')
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=18"></iframe>')
     queue = []
     $('iframe').focus()
     return
@@ -345,7 +348,6 @@ function openWorld(i) {
   game()
 }
 window.zoeWave = (n, a) => {
-  if (screen === 'fitting') return
   if (screen === 'waves') {
     if (a) mark()
     finish()
@@ -357,7 +359,7 @@ window.zoeCount = () => progress[0].count
 window.zoeIndex = () => progress[0].count % 10
 window.zoeDone = leave
 window.zoeReady = (child) => {
-  if (!['waves','fitting'].includes(screen) || $('iframe').contentWindow !== child) return
+  if (screen!=='waves' || $('iframe').contentWindow !== child) return
   child.focus()
   if (queue.length) child.steer(queue[0])
   queue = []
@@ -409,7 +411,7 @@ function win(text) {
   say(text)
   $('#foot').innerHTML =
     '<span class="winnings">' +
-    (fresh ? '★ +1　🪙 +1　5 נְקֻדּוֹת' : 'יָפֶה, זוֹאִי!') +
+    (fresh ? '★ +1　'+coinArt+' +1　5 נְקֻדּוֹת' : 'יָפֶה, זוֹאִי!') +
     '</span>'
   main.classList.add('won')
   wait(800, () => {
