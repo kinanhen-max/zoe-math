@@ -1,5 +1,5 @@
 import {actor,defaultLook,petArt} from './figure.js?v=22'
-import {studio} from './studio.js?v=22'
+import {studio} from './studio.js?v=23'
 // The water is a number line. The board moves in whole tens or single units.
 // A safe landing is determined by the arithmetic, independent of the route.
 function ocean({ play, water }) {
@@ -54,8 +54,8 @@ function ocean({ play, water }) {
     const cycle=Math.floor(count/10)
     if(cycle){
       difficulty=9
-      start=[622,123,134,151,133,234,432,321,512,341][round]+Math.min(3,cycle-1)*100+(cycle-1)%9
-      distance=[19,38,28,13,26,47,16,27,35,23][round]+Math.min(20,(cycle-1)*10)
+      start=[622,423,534,651,733,834,932,721,812,941][round]+Math.min(5,cycle-1)*100+(cycle-1)%9
+      distance=[39,48,38,53,46,57,36,47,55,63][round]+Math.min(20,(cycle-1)*10)
     }
     goal = start - distance
     pos = start
@@ -100,7 +100,7 @@ function ocean({ play, water }) {
     $('#trail').replaceChildren()
     buttons()
     const near=Math.round(distance/10)*10
-    label(cycle?(distance>near?'פָּרְקִי אֶת '+distance+' לְ־'+near+' וְעוֹד '+(distance-near)+'.':'קַל יוֹתֵר לְהוֹרִיד '+near+'. כַּמָּה תַּחְזִירִי יָמִינָה?'):
+    label(cycle?(distance>near?'הוֹרִידִי '+near+' וְאָז עוֹד '+(distance-near)+'.':'קַל יוֹתֵר לְהוֹרִיד '+near+'. כַּמָּה תַּחְזִירִי יָמִינָה?'):
       [
         'כְּדֵי לְהוֹרִיד 11, הוֹרִידִי קֹדֶם 10 בַּחֵץ שְׂמֹאלָה.',
         'נְפָרֵק אֶת 12 לְ־10 וְעוֹד 2. הַתְחִילִי בְּ־10.',

@@ -1,6 +1,7 @@
-import {rooms, entrance} from './rooms.js?v=22'
+import {valley} from './valley.js?v=23'
+import {rooms, entrance} from './rooms.js?v=23'
 import {storage} from './save.js?v=22'
-import {studio} from './studio.js?v=22'
+import {studio} from './studio.js?v=23'
 import { items, petArt, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=22'
 import { clef } from '../preview-v2/clef.js'
 const $ = (s) => document.querySelector(s),
@@ -220,6 +221,7 @@ function map() {
         ? idx
         : first
   $('footer').insertAdjacentHTML('afterbegin',entrance)
+  $('#outing').insertAdjacentHTML('afterend','<button id="gateLink" data-k="valley">'+thumbnail(23,gear)+'עֵמֶק חַדֵּי־הַקֶּרֶן</button>')
   const host = $('.host')
   $('#islands').append(host)
   function select(i, speak = true) {
@@ -244,6 +246,7 @@ function map() {
   }
   let finaleReady = first === -1
   handler = (k) => {
+    if(k==='valley')return challenge()
     if(k==='rooms'){
       view('rooms','')
       const room=rooms(main,gear,()=>coins,price=>{
@@ -265,7 +268,7 @@ function map() {
     wait(320, () => openWorld(n))
   }
   keys = (k) => {
-    if (k === 'Enter' && !document.activeElement.matches('#closet,#outing,#back')) {
+    if (k === 'Enter' && !document.activeElement.matches('#closet,#outing,#gateLink,#back')) {
       handler('next')
       return true
     }
@@ -340,31 +343,19 @@ function closet(start=0){
   }
 }
 function challenge(){
-  const a=7+Math.floor(Math.random()*3),b=13+Math.floor(Math.random()*5)
-  const total=a*b,groups=5+Math.floor(Math.random()*3),each=Math.floor((total-24)/groups),sold=total-each*groups
-  const tasks=[
-    ['בַּיַּעַר '+a+' עֵצִים. עַל כָּל עֵץ '+b+' תַּפּוּחִים. כַּמָּה תַּפּוּחִים יֵשׁ?',total,
-    'פָּרְקִי אֶת '+b+' לַעֲשָׂרוֹת וְלִיחִידוֹת.','⁦'+a+' × 10 + '+a+' × '+(b-10)+'⁩'],
-    ['דִּין לָקַח '+sold+' מִתּוֹךְ '+total+' תַּפּוּחִים. כַּמָּה נִשְׁאֲרוּ?',total-sold,
-    'הוֹרִידִי קֹדֶם עֲשָׂרוֹת וְאָז יְחִידוֹת.','⁦'+total+' − 20 − '+(sold-20)+'⁩'],
-    ['חַלְּקִי '+(total-sold)+' תַּפּוּחִים שָׁוֶה בְּשָׁוֶה בֵּין '+groups+' חַדֵּי־קֶרֶן. כַּמָּה יְקַבֵּל כָּל אֶחָד?',each,
-    'תְּנִי קֹדֶם חֲמִשָּׁה לְכָל אֶחָד.','⁦5 + ('+(total-sold-5*groups)+' ÷ '+groups+')⁩']
-  ]
-  view('quest','<section><div id="questArt">'+thumbnail(23,gear)+'</div><h2></h2><p id="prompt"></p><div id="entry"></div>'+button('hint','רֶמֶז')+'</section>')
-  function stage(j){
-    const [q,n,...tips]=tasks[j]
-    $('.quest h2').textContent='אֶתְגַּר חַד־הַקֶּרֶן · '+(j+1)+' / 3'
-    predict('#entry',q,n,tips,()=>{
-      if(j<2)return stage(j+1)
-      unicorn=true;save()
-      say('הִצְלַחְתְּ! עַכְשָׁיו אֶפְשָׁר לִקְנוֹת חַד־קֶרֶן בָּאָרוֹן.')
-      $('.quest [data-k=hint]').replaceWith()
-      $('#entry').innerHTML=button('shop','לָאָרוֹן','gold')
-      handler=()=>closet(1)
-      keys=null
-    })
-  }
-  stage(0)
+  view('valley','')
+  const cost=items[23][3]
+  const game=valley(main,gear,{
+    cost,owned:()=>owned.has(23),balance:()=>coins,unlocked:()=>unicorn,
+    unlock(){unicorn=true;save()},
+    buy(){
+      if(!unicorn||owned.has(23)||coins<cost)return false
+      owned.add(23);coins-=cost;gear.board=23;save();wallet()
+      return true
+    }
+  })
+  handler=game.click
+  keys=game.key
 }
 const leave = map
 $('#back').onclick = leave
@@ -376,7 +367,7 @@ main.onclick = (e) => {
 document.onkeydown = (e) => {
   if (e.key === 'Escape' && screen==='rooms' && keys(e.key))return
   if (e.key === 'Escape') return leave()
-  if ((e.repeat && !(screen==='rooms' && e.key.startsWith('Arrow'))) || locked) return
+  if ((e.repeat && !(['rooms','valley'].includes(screen) && e.key.startsWith('Arrow'))) || locked) return
   if (screen === 'waves' && (e.key.startsWith('Arrow') || e.key === 'Enter')) {
     e.preventDefault()
     const child = $('iframe').contentWindow
@@ -419,7 +410,7 @@ function openWorld(i) {
     variation=(cycle*7+level*3)%97
   }
   if (!i) {
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=22"></iframe>')
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=23"></iframe>')
     queue = []
     $('iframe').focus()
     return
@@ -541,8 +532,8 @@ function predict(container,question,answer,steps,onSuccess){
   }
 }
 function skate() {
-  const base = cycle?240+Math.min(5,cycle)*125+level*31+variation:[12, 15, 23, 50, 53, 96, 105, 195, 275, 365][level] + variation,
-    step = cycle?[15,-12,25,-18,35,-29,45,-38,55,-49][level]+Math.sign(1-2*(level%2))*Math.min(60,(cycle-1)*10):[2, 5, 10, -5, 10, -10, 20, 10, 25, -15][level]
+  const base = cycle?430+Math.min(5,cycle)*150+level*31+variation:[12, 15, 23, 50, 53, 96, 105, 195, 275, 365][level] + variation,
+    step = cycle?[35,-28,45,-37,55,-49,65,-58,75,-69][level]+Math.sign(1-2*(level%2))*Math.min(60,(cycle-1)*10):[2, 5, 10, -5, 10, -10, 20, 10, 25, -15][level]
   let p = 0
   const nums = range(6).map((i) => base + i * step)
   const choices = range(3).map(
@@ -615,7 +606,7 @@ function skate() {
 }
 function pets() {
   const count = cycle?4+(cycle+level)%3:[2, 2, 3, 3, 4, 5, 4, 5, 6, 6][level],
-    each = cycle?7+level+Math.min(20,cycle*2)+variation%3:[2, 3, 3, 4, 4, 4, 6, 6, 7, 8][level] + (variation % 3),
+    each = cycle?16+level+Math.min(20,cycle*2)+variation%3:[2, 3, 3, 4, 4, 4, 6, 6, 7, 8][level] + (variation % 3),
     total = each * count
   let portions = range(count).map(() => 0),
     remaining = total
@@ -643,7 +634,7 @@ function pets() {
   }
   draw()
   if(cycle){
-    const group=each>10?10:5
+    const group=Math.floor((each-1)/10)*10
     return predict('#game .actions','חַלְּקִי '+total+' חֲטִיפִים בֵּין '+count+' גּוּרִים. כַּמָּה לְכָל גּוּר?',each,
       ['חִשְׁבִי כַּמָּה יִשָּׁאֲרוּ אִם תִּתְּנִי '+group+' לְכָל גּוּר.',
       'חַלְּקִי אֶת הַשְּׁאָר: ⁦'+group+' + ('+(total-count*group)+' ÷ '+count+')⁩'],()=>{
@@ -687,8 +678,8 @@ function pets() {
 function market() {
   const trays = cycle?4+level%2:[2, 2, 3, 3, 4, 3, 4, 4, 5, 5][level],
     qty = cycle?6+variation%4:[2, 3, 3, 4, 4, 5, 6, 7, 7, 9][level],
-    price = cycle?100*Math.min(8,cycle)+level*10+1+variation%8:[7, 12, 14, 23, 26, 34, 42, 57, 67, 78][level] - (variation % 5),
-    cash = cycle?price+12+level*2+variation%9:[10, 20, 20, 30, 30, 50, 50, 80, 100, 100][level]
+    price = cycle?100*Math.min(8,cycle+2)+level*10+1+variation%8:[7, 12, 14, 23, 26, 34, 42, 57, 67, 78][level] - (variation % 5),
+    cash = cycle?price+32+level*3+variation%9:[10, 20, 20, 30, 30, 50, 50, 80, 100, 100][level]
   let packs = 0,
     paid = false,
     change = 0
@@ -723,7 +714,7 @@ function market() {
     $('#order').innerHTML =
       '<div class="receipt" dir="rtl"><div>מְחִיר הַהַזְמָנָה<b>' + price + ' ₪</b></div><div>דִּין שִׁלֵּם<b>' + cash + ' ₪</b></div><div>עֹדֶף שֶׁנָּתַתְּ<b>' + change + ' ₪</b></div></div>'
     $('#till').innerHTML =
-      [10, 5, 2, 1].map((n) => button(n, n, 'cash')).join('') +
+      (cycle?[20,10,5,2,1]:[10,5,2,1]).map((n) => button(n, n, 'cash')).join('') +
       '<b dir="ltr">' + price + ' + ' + change + ' = ' + (price+change) + '</b>'
   }
   handler = (k) => {
@@ -851,7 +842,7 @@ function gym() {
       360,
     )
     if(i===origin&&cycle){
-      const unit=2+(variation+cycle)%6
+      const unit=7+(variation+cycle)%7
       return predict('#game .actions','כָּל צַעַד הוּא '+unit+' מֶטְרִים. מָה הֶקֵּף הַמַּלְבֵּן בִּמְטָרִים?',length*unit,
         ['חַבְּרִי אֹרֶךְ וָרֹחַב וְהַכְפִּילִי בִּשְׁתַּיִם.',
          'כִּפְלִי אֶת מִסְפַּר הַצְּעָדִים בְּאֹרֶךְ כָּל צַעַד: ⁦'+length+' × '+unit+'⁩'],
@@ -943,10 +934,10 @@ function dance() {
     if (moves.length === pattern.length * 2) {
       routine = moves.slice()
       if(cycle){
-        const repeats=3+level+Math.min(8,cycle),n=pattern.length
+        const repeats=12+level+Math.min(8,cycle),n=pattern.length
         return predict('#game .actions','בְּכָל סִבּוּב '+n+' צְעָדִים. כַּמָּה צְעָדִים בְּ־'+repeats+' סִבּוּבִים?',n*repeats,
-          ['פָּרְקִי אֶת הַסִּבּוּבִים לִשְׁתֵּי קְבוּצוֹת.',
-          'חַבְּרִי: ⁦'+n+' × '+Math.floor(repeats/2)+' + '+n+' × '+Math.ceil(repeats/2)+'⁩'],
+          ['חַשְּׁבִי קֹדֶם כַּמָּה צְעָדִים יֵשׁ בְּ־10 סִבּוּבִים.',
+          'חַבְּרִי: ⁦'+n+' × 10 + '+n+' × '+(repeats-10)+'⁩'],
           ()=>win(n+' × '+repeats+' = '+n*repeats))
       }
       win('רָקַדְתְּ ' + moves.length + ' צְעָדִים בִּשְׁתֵּי חֲזָרוֹת!')
@@ -981,7 +972,7 @@ function piano() {
     [5, 9],
     [0, 4],
   ]
-  const delta = cycle?3+(level+cycle)%6:pairs[level][1] - pairs[level][0],
+  const delta = cycle?5+(level+cycle)%6:pairs[level][1] - pairs[level][0],
     available = [0, 2, 4, 5, 7, 9, 11].filter((n) => n + delta <= 12)
   const from =
       available[
@@ -1026,7 +1017,7 @@ function piano() {
   )
   const hear = $('[data-k="hear"]')
   const staff = $('#staff')
-  const interval = ['', 'חֲצִי טוֹן', 'טוֹן שָׁלֵם', 'טוֹן וָחֵצִי', 'שְׁנֵי טוֹנִים','שְׁנֵי טוֹנִים וָחֵצִי','שְׁלוֹשָׁה טוֹנִים','שְׁלוֹשָׁה טוֹנִים וָחֵצִי','אַרְבָּעָה טוֹנִים'][delta]
+  const interval = ['', 'חֲצִי טוֹן', 'טוֹן שָׁלֵם', 'טוֹן וָחֵצִי', 'שְׁנֵי טוֹנִים','שְׁנֵי טוֹנִים וָחֵצִי','שְׁלוֹשָׁה טוֹנִים','שְׁלוֹשָׁה טוֹנִים וָחֵצִי','אַרְבָּעָה טוֹנִים','אַרְבָּעָה טוֹנִים וָחֵצִי','חֲמִשָּׁה טוֹנִים'][delta]
   const goal = 'מֵהַקְּלִיד הַצָּהֹב, עֲלִי ' + interval + ' יָמִינָה.'
   const label = () => first ? '♫ הַקְשִׁיבִי לַמֶּרְוָח' : '♫ הַקְשִׁיבִי לַתָּו'
   hear.style.minWidth = '14em'
@@ -1152,10 +1143,11 @@ else {
   const trial=params.get('test')==='1'&&params.get('rooms')==='1'
   if(trial)coins=20
   if(params.get('test')==='1'&&params.get('advanced')==='1'){
-    coins=120
+    coins=300
     progress.forEach(p=>{p.count=10;p.stage=9})
     refreshMap()
   }
   map()
   if(trial)handler('rooms')
+  if(params.get('valley')==='1')challenge()
 }

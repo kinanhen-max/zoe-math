@@ -1,0 +1,85 @@
+#gateLink{background:linear-gradient(#a676ef,#5b309e);border:2px solid #f6dafe;box-shadow:0 4px #3b2058;display:flex;align-items:center;gap:5px;padding:3px 10px}
+#gateLink svg{width:48px}
+.map footer:has(#gateLink){width:min(91vw,1100px)}
+.valley main{height:100dvh;min-height:560px;background:linear-gradient(#06145044,transparent 35%,transparent 74%,#15083899),url(pics/valley.webp) center center/100% 100%;isolation:isolate}
+.valley main:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 81% 32%,#ffed9b88,transparent 22%);opacity:.3;pointer-events:none}
+.valley main.gallop:before{opacity:1}
+.valley .fireflies i{position:absolute;width:5px;height:5px;background:lemonchiffon;box-shadow:0 0 10px 3px #ffd570;border-radius:50%;animation:glimmer 5s infinite alternate;pointer-events:none}
+@keyframes glimmer{from{opacity:.15;transform:translate(-18px,30px)}to{opacity:1;transform:translate(10px,-45px)}}
+.valley .spell{position:absolute;z-index:3;top:13%;left:50%;transform:translateX(-50%);width:min(640px,78vw);border-radius:34px;background:linear-gradient(130deg,#24194af7,#102555f2);border:2px solid #ffdc9d;box-shadow:0 6px #442273,0 18px 55px #260d5499,inset 0 0 0 5px #ffffff0d;padding:clamp(12px,2.4vh,24px);font-size:clamp(18px,2.7dvh,24px);text-wrap:balance}
+.valley .spell h2{color:#ffe190;font-size:1.32em}
+.valley h2 bdi{font-size:.62em;background:#ffffff1a;border-radius:18px;padding:3px 12px;vertical-align:middle}
+.valley .spell p{margin:9px auto;line-height:1.48}
+.valley .guide{color:#8dffec;line-height:1.4;font-size:.86em;min-height:1.4em}
+.valley .formula{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:7px 0 14px;font-size:1.55em}
+.valley output{border:2px dashed #80f5e4;background:#0c1541;color:#87f5ec;padding:1px 8px;border-radius:13px;min-width:3.2em}
+.questKeys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:auto;max-width:490px}
+.valley button{min-height:50px;margin:6px;font-size:clamp(17px,2.5vh,23px);padding:5px 14px}
+.valley .questKeys button{margin:0;background:#fffaed;color:#291b46;font-size:24px;box-shadow:0 4px #b2a4d6}
+.valley .questKeys .gold{background:#71f6cd;box-shadow:0 4px #0a9c97}
+.valley .helps{margin-top:10px}
+.valley .helps button,.valley .adopt{background:#51398b}
+.valley .rider{position:absolute;bottom:23%;width:min(22vw,31dvh);transform:translateX(-50%);transition:left .35s ease;pointer-events:none;z-index:2}
+.valley .rider canvas{width:100%;display:block;filter:drop-shadow(0 5px 5px #06043066)}
+.valley .rider.reverse canvas{transform:scaleX(-1)}
+.valley .rider .petArt{position:absolute;left:0;bottom:0;width:29%}
+.valley .pathway{position:absolute;inset:76% 0 auto;direction:ltr}
+.valley .pathway i,.valley .catch{position:absolute;transform:translate(-50%,-50%);color:#fff5c4;background:#613faf;border:2px solid white;border-radius:50%;width:46px;height:46px;font:normal 32px/42px sans-serif;box-shadow:0 0 14px #7f60ff}
+.valley .pathway i.lit,.valley .catch{background:radial-gradient(#ffe379,#ff9633);color:white;box-shadow:0 0 24px 6px #ffe08c}
+.valley .catch{top:-25dvh;margin:0;width:68px;height:68px;font-size:47px;padding:0;animation:shine 1s infinite alternate}
+.valley .sparkle{position:absolute;top:50%;left:50%;pointer-events:none;color:#fff6a4;text-shadow:0 0 5px orange;font-size:26px}
+.valley .ridebar{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);width:fit-content;max-width:98%;white-space:nowrap}
+.valley .ridebar button{min-width:66px}
+.valley .call{padding:5px 16px;border-radius:20px;background:#150e47dd}
+.valley main:not(.gallop) .rider{bottom:5%;width:min(20vw,24dvh)}
+.valley main:not(.gallop) .pathway{top:92%}
+.valley main:not(.gallop) .rider{margin-left:-6vw}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .map footer:has(#gateLink){width:100%;justify-content:space-between}
+ .map footer:has(#gateLink) p{display:none}
+ #gateLink{flex-direction:column;font-size:14px;gap:1px;padding:2px 7px}
+ #gateLink svg{width:44px;height:33px}
+ .valley main{background-size:auto 100%;background-position:69% center}
+ .valley .spell{top:75px;width:min(96vw,565px);font-size:17px;padding:10px;border-radius:22px}
+ .valley .formula{font-size:24px;margin:4px auto 8px}
+ .valley .spell p{margin:5px auto}
+ .valley button{font-size:15px;margin:4px;padding:3px 6px}
+ .valley .questKeys{gap:6px}
+ .valley .questKeys button{font-size:20px;min-height:45px}
+ .valley .rider,.valley main:not(.gallop) .rider{width:min(34vw,22dvh)}
+ .valley main:not(.gallop) .rider{margin-left:0}
+ .valley .call{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.valley .fireflies i,.valley .catch{animation:none}}
+.valley .portal{position:absolute;right:1%;bottom:23%;width:min(25vw,39dvh);transform:scaleX(-1);filter:drop-shadow(0 0 14px #f5acfe)}
+.valley .portal canvas{width:100%;display:block}
+.valley main.meet .portal{width:min(32vw,47dvh)}
+.valley .reunited .portal{display:none}
+.valley main.bridgeOn:before{opacity:1;background:radial-gradient(ellipse at 75% 36%,#ffed90bd,transparent 17%)}
+.valley main:not(.gallop) .rider{margin:0;bottom:23%;width:min(22vw,30dvh)}
+.valley main:not(.gallop):not(.meet) .rider{left:13%!important}
+.valley main:not(.gallop) .pathway{top:90%}
+.valley main.meet .pathway{top:70%}
+.valley main.meet .rider{width:min(20vw,34dvh)}
+.valley .stone{position:absolute;transform:translate(-50%,-50%);margin:0;background:radial-gradient(#ffde70,#ec7126);border:2px solid #fff6a2;border-radius:50%;width:clamp(52px,7vw,80px);aspect-ratio:1;box-shadow:0 0 20px #ffe790;font-size:clamp(32px,4vw,55px);padding:0;animation:glow 1.4s infinite alternate}
+.valley .stone.lit{background:#62dbff;box-shadow:0 0 32px 12px #a6ffff;animation:none}
+@keyframes glow{to{box-shadow:0 0 30px 10px #fff384}}
+.valley main.meet .ridebar{bottom:9%}
+.valley main.meet .spell{background:linear-gradient(#140c3edb,#322262de);top:16%}
+.valley main:not(.gallop):not(.meet) .spell{max-width:min(61vw,640px)}
+@media(max-width:900px),(max-aspect-ratio:1/1){
+ .valley main:not(.gallop):not(.meet) .spell{max-width:96vw}
+ .valley main:not(.gallop):not(.meet) .rider{width:min(25vw,16dvh);bottom:11%}
+ .valley main:not(.gallop):not(.meet) .portal{width:min(31vw,19dvh);bottom:11%}
+ .valley main.meet .portal{width:35vw;bottom:24%}
+ .valley main.meet .rider{width:28vw}
+ .valley main.meet .pathway{top:51%}
+ .valley .call{white-space:normal;min-width:82vw}
+ .valley main:not(.gallop) .pathway i{width:36px;height:36px;font-size:24px;line-height:30px}
+}
+.valley .bridgeOn .portal::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse,#fced8e80,transparent 69%);z-index:-1}
+.valley .questKeys .gold{color:#153958}
+.valley .gallop .catch{z-index:5}
+@media(max-height:690px) and (min-width:901px){
+ .valley .spell{top:80px;font-size:17px}
+}

@@ -1,4 +1,4 @@
-import {studio} from './studio.js?v=22'
+import {studio} from './studio.js?v=23'
 import {actor,petArt} from './figure.js?v=22'
 
 const shops=[

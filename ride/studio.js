@@ -2,9 +2,10 @@ import {items,palettes} from './figure.js?v=22'
 
 // Orthographic ellipsoid renderer. Intersect the camera ray with each surface,
 // keeping the nearest shaded sample per pixel, including on software-only PCs.
+let paintCache
 export function studio(canvas,pose='closet'){
  const interactive=pose==='closet', riding=pose!=='stand'&&pose!=='walk'
- let walking=0,stride=0
+ let walking=0,stride=0,gallopUntil=0,canter=0
  const ctx=canvas.getContext('2d')
  // Render beyond the displayed size for clean silhouettes on Retina screens.
  // Reuse the smaller rotation buffer until the view settles.
@@ -21,6 +22,67 @@ export function studio(canvas,pose='closet'){
  let angle=.32,target=.32,g,drag=null,dirty=true,last=0,blink=false
  const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
  let wave=0,beat=0,lean=0,headAngle=0,head=false,started=null,gesturing=false
+ // Face paint is sampled on the visible hemisphere, even at a profile angle.
+ // Coordinates are in the local tangent plane of the face, in model units.
+ function paintFace(closed,kind){
+   const art=document.createElement('canvas')
+   art.width=816;art.height=744
+   const c=art.getContext('2d')
+   c.translate(408,372);c.scale(4,4)
+   function oval(x,y,a,b,fill){
+     c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=fill;c.fill()
+   }
+   function line(x,y,u,v,w,h,color,r){
+     c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(u,v,w,h)
+     c.lineCap='round';c.strokeStyle=color;c.lineWidth=r;c.stroke()
+   }
+   const ink='#351933'
+   if(kind==='muzzle'){
+     for(const s of [-1,1])oval(s*41,-15,8,13,'#a1526b')
+     line(-25,24,0,49,25,24,'#9e3967',6)
+     return c.getImageData(0,0,816,744).data
+   }
+   if(kind==='pony'){
+     for(const s of [-1,1]){
+       c.save();c.scale(s,1)
+       oval(69,24,12,6,'#fa85ab')
+       if(closed)line(46,-1,60,12,76,-2,ink,6)
+       else{
+         oval(59,-7,16,23,ink)
+         oval(59,2,12,11,'#9962c6')
+         oval(59,-9,13,17,'#2a133b')
+         line(70,-15,78,-15,80,-23,ink,4)
+         oval(59-s*5,-16,6,7,'white')
+         oval(59+s*4,1,3,3,'white')
+       }
+       c.restore()
+     }
+     return c.getImageData(0,0,816,744).data
+   }
+   for(const s of [-1,1]){
+     c.save();c.scale(s,1)
+     oval(58,31,13,6,'#ff8e83')
+     line(32,-19,44,-27,54,-19,'#622335',5)
+     if(closed)line(26,10,41,23,56,8,ink,5)
+     else{
+       oval(41,8,15,20,ink)
+       oval(41,15,11,11,'#904356')
+       oval(41,6,12,15,'#2b183c')
+       for(let j=0;j<2;j++)line(52,-1+j*6,59,1+j*6,62,-6+j*6,ink,3)
+       oval(41-s*5,1,5,6,'white')
+       oval(41+s*5,15,2.6,2.6,'#fff0ff')
+     }
+     c.restore()
+   }
+   oval(0,25,4,2.5,'#e78152')
+   c.beginPath();c.moveTo(-17,40);c.quadraticCurveTo(0,44,17,40)
+   c.bezierCurveTo(15,62,-15,62,-17,40);c.fillStyle=ink;c.fill()
+   line(-10,43,0,46,10,43,'#fff9e9',3)
+   oval(0,53,7,2.6,'#ff7396')
+   return c.getImageData(0,0,816,744).data
+ }
+ const faces=paintCache??=( [paintFace(false),paintFace(true),paintFace(false,'pony'),paintFace(true,'pony'),paintFace(false,'muzzle')] )
+ let face=false
  function oval(x,y,z,a,b,c,color){
    if(head){
      const dx=x,dy=y-220
@@ -28,7 +90,9 @@ export function studio(canvas,pose='closet'){
      y=220+dx*Math.sin(headAngle)+dy*Math.cos(headAngle)
    }
    x*=scale;y*=scale;z*=scale;a*=scale;b*=scale;c*=scale
-   const C=Math.cos(angle),S=Math.sin(angle)
+   const yaw=angle+(riding&&g.board===23?(head ? .42 : .71):riding&&g.board>=15&&g.board<=19 ? .19 : 0)
+   const C=Math.cos(yaw),S=Math.sin(yaw)
+   const ca=head?Math.cos(headAngle):1,sa=head?Math.sin(headAngle):0
    const X=W/2+x*C+z*S,Y=y,Z=z*C-x*S
    const r=Math.hypot(a*C,c*S),m=(c*c-a*a)*S*C/(r*r),t=a*c/r
    const lo=Math.max(0,Math.ceil(X-r)),hi=Math.min(W-1,Math.floor(X+r))
@@ -40,15 +104,30 @@ export function studio(canvas,pose='closet'){
        if(h<=0)continue
        const v=Math.sqrt(h),d=Z+m*(i-X)+t*v,k=j*W+i
        if(d<depth[k])continue
-       depth[k]=d
-       let nz=v/t,nx=dx/r-m*nz,ny=dy/b
-       const inv=1/Math.sqrt(nx*nx+ny*ny+nz*nz)
-       nx*=inv;ny*=inv;nz*=inv
-       let light=.73+.35*(-nx*.45-ny*.64+nz*.6)
-       let shine=Math.max(0,(-nx*.3-ny*.4+nz*.865-.91)*530)+Math.max(0,(nx-ny*.25-.7)*110)
-       rgba[k*4]=red*light+shine+10;rgba[k*4+1]=green*light+shine;rgba[k*4+2]=blue*light+shine+9;rgba[k*4+3]=255
+       if(face){
+         const f=(i-X)*C-(d-Z)*S,front=(i-X)*S+(d-Z)*C
+         if(front>0){
+           const u=f/a*102,l=dy*93
+           const ix=Math.floor(408+4*(u*ca+l*sa)),iy=Math.floor(372+4*(l*ca-u*sa))
+           const at=(iy*816+ix)*4,tex=faces[face===4?4:face===2?2+Number(blink):Number(blink)]
+           if(ix>=0&&ix<816&&tex[at+3]>100){
+             depth[k]=d
+             rgba[k*4]=tex[at];rgba[k*4+1]=tex[at+1];rgba[k*4+2]=tex[at+2];rgba[k*4+3]=255
+             continue
+           }
+         }
+       }
+       shade(k,d,dx/r-m*v/t,dy/b,v/t,red,green,blue)
      }
    }
+ }
+ function shade(k,d,nx,ny,nz,red,green,blue){
+   depth[k]=d
+   const inv=1/Math.sqrt(nx*nx+ny*ny+nz*nz+1e-15)
+   nx*=inv;ny*=inv;nz*=inv
+   const light=.73+.35*(-nx*.45-ny*.64+nz*.6)
+   const shine=Math.max(0,(-nx*.3-ny*.4+nz*.865-.91)*530)+Math.max(0,(nx-ny*.25-.7)*110)
+   rgba[k*4]=red*light+shine+10;rgba[k*4+1]=green*light+shine;rgba[k*4+2]=blue*light+shine+9;rgba[k*4+3]=255
  }
  function draw(moving=false){
    resolution(pose==='walk'?480:interactive?(moving?960:1440):(moving?576:960))
@@ -66,29 +145,85 @@ export function studio(canvas,pose='closet'){
    // Exactly one mode is drawn. A fitting has no pedestal behind the wheels.
    const skates=riding&&g.board>=15&&g.board<=19
    const pony=riding&&g.board===23
+   function link(x,y,z,u,v,w,r,q,color){
+     // Intersect a continuous sweep of spheres. End caps are included.
+     const C=Math.cos(angle+.71),S=Math.sin(angle+.71)
+     const ca=head?Math.cos(headAngle):1,sa=head?Math.sin(headAngle):0
+   const X=W/2+scale*(x*C+z*S),Y=scale*y,Z=scale*(z*C-x*S)
+     const dx=scale*((u-x)*C+(w-z)*S),dy=scale*(v-y),dz=scale*((w-z)*C-(u-x)*S)
+     const R=r*scale,D=(q-r)*scale
+     const A=dx*dx+dy*dy-D*D
+     if(A<=.0001){e(x,y,z,r,r,r,color);e(u,v,w,q,q,q,color);return}
+     const factor=dz/Math.sqrt(A*(A+dz*dz))
+     const x0=Math.max(0,Math.floor(Math.min(X-R,X+dx-R-D))),x1=Math.min(W-1,Math.ceil(Math.max(X+R,X+dx+R+D)))
+     const y0=Math.max(0,Math.floor(Math.min(Y-R,Y+dy-R-D))),y1=Math.min(H-1,Math.ceil(Math.max(Y+R,Y+dy+R+D)))
+     const col=parseInt(color.slice(1),16)
+     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
+       const px=i-X,py=j-Y,B=px*dx+py*dy+R*D
+       const h=R*R-px*px-py*py+B*B/A
+       if(h<=0)continue
+       const t=Math.min(1,Math.max(0,B/A+factor*Math.sqrt(h)))
+       const nx=px-t*dx,ny=py-t*dy,radius=R+D*t,z2=radius*radius-nx*nx-ny*ny
+       if(z2<=0)continue
+       const nz=Math.sqrt(z2),d=Z+dz*t+nz,k=j*W+i
+       if(d>=depth[k])shade(k,d,nx,ny,nz,col>>16,col>>8&255,col&255)
+     }
+   }
    if(pony){
-     const pearl='#fff7ff',mane=['#e950a5','#ba7afa','#6bcfff','#60ecc7']
-     for(const side of [-1,1])for(const rear of [-1,1]){
-       const x=side*82+rear*13,z=rear*35
-       e(x,420,z,17,43,15,pearl);e(x,455,z,19,13,19,'#bf76ef')
-       e(x,443,z,18,6,18,gold)
+     const pearl='#fff8fe', plum='#642668', leather='#8b4084', hoof='#9758c8'
+     const mane=['#ff619a','#c885ff','#72cfff','#45dec3']
+     const sway=lean*12+wave*6+canter*12
+     // Swept strands taper from the rump to the tips of the tail.
+     for(let j=0;j<4;j++){
+       const tuft=t=>[3+sway*t,322+11*j+67*t-31*Math.sin(t*6.2),-109-105*t]
+       for(let k=0;k<25;k++){
+         const t=k/25,u=(k+1)/25
+         link(...tuft(t),...tuft(u),16-14*t*t,16-14*u*u,mane[j])
+       }
      }
-     for(let j=0;j<4;j++)for(let k=0;k<15;k++)e(-102-6*k,360+j*9+Math.sin(k*.31)*19-k,2+j*4,19,11,12,mane[j])
-     e(0,376,0,131,51,64,pearl);e(0,343,0,77,21,65,'#934cd0')
-     e(109,327,0,42,69,45,pearl)
-     for(let j=0;j<4;j++)e(87+5*j,274+j*22,0,25,38,53,mane[j])
-     for(const side of [-1,1]){
-       e(117,223,side*21,13,32,13,pearl);e(118,219,side*30,7,19,6,pink)
+     for(const s of [-1,1])for(const end of [-1,1]){
+       const x=34*s,z=82*end+10*s
+       const gait=s*end*canter
+       const knee=z+(end===1?3:-14)+gait*15
+       const footZ=z+gait*30,raise=Math.max(0,gait)*20
+       link(x,340,z,x,400,knee,23,15,pearl)
+       link(x,397,knee,x,449-raise,footZ-3,15,12,pearl)
+       e(x,450-raise,footZ-3,16,6,17,gold)
+       e(x,461-raise,footZ,18,11,21,hoof)
+       e(x,464-raise,footZ+13,14,5,10,'#d28ef4')
      }
-     e(141,267,0,52,53,48,pearl)
-     e(177,296,0,38,27,41,'#ffaeca')
-     for(let j=0;j<18;j++)e(157+j*1.65,226-3.3*j,0,14-j*.74,6,14-j*.74,j%4?gold:'#fff4bd')
-     for(const side of [-1,1]){
-       e(146,266,side*46,10,blink?2:14,7,dark);if(!blink)e(149,261,side*52,4,4,3,white)
-       e(192,291,side*35,4,4,4,'#ad517a')
-       e(122,286,side*43,10,5,5,'#ff99b4')
+     e(0,342,0,64,60,132,pearl)
+     e(0,335,-74,60,57,65,pearl)
+     e(0,336,76,58,59,57,pearl)
+     // Blanket, saddle seat, cantle.
+     e(0,321,-19,67,50,73,gold)
+     e(0,317,-19,68,50,72,'#9851cd')
+     e(0,288,-19,60,21,61,plum)
+     e(0,273,-68,42,16,13,leather)
+     link(0,329,80,0,226,122,51,39,pearl)
+     for(let j=0;j<4;j++){
+       for(const s of [-1,1])link(s*29,204+j*21,111-j*8,s*26,242+j*21,60-j*8,20,8,mane[j])
      }
-     e(127,232,0,32,13,41,mane[1])
+     for(const s of [-1,1]){
+       link(s*26,198,120,s*37,155+wave*6,115,15,4,pearl)
+       link(s*27,187,131,s*35,163+wave*6,122,8,2,'#ff91b0')
+     }
+     face=2;e(0,216,141,54,55,57,pearl);face=false
+     link(0,225,155,0,255,189,41,31,pearl)
+     face=4;e(0,259,188,40,24,32,'#ffb9ce');face=false
+     for(let j=0;j<38;j++){
+       const r=13-j*.30
+       e(0,176-j*1.74,162+j*.87,r,4,r,j%8<2?'#fff1ae':gold)
+     }
+     for(const s of [-1,1]){
+       // Bit and reins run back to the rider's hands.
+       link(s*39,259,184,s*54,223,133,4,4,leather)
+       link(s*54,223,133,s*39,181,113,4,4,leather)
+       e(s*41,257,184,6,7,7,gold)
+       link(s*41,258,183,s*53,288,105,2.7,2.7,plum)
+       link(s*53,288,105,s*45,262,49,2.7,2.7,plum)
+     }
+     for(let j=0;j<3;j++)link(-29+j*15,165,138,-13+j*14,191-j*6,190,15,6,mane[j])
    }else if(riding&&g.board===14){
      for(let i of [-1,1])for(let j of [-1,1]){
        e(i*97,432,j*29,12,16,10,dark)
@@ -104,17 +239,40 @@ export function studio(canvas,pose='closet'){
      e(0,438,0,214,12,66,deck)
      e(0,438,57,125,4,11,'#ff8d40')
    }
+   if(pose==="wild"){ctx.putImageData(frame,0,0);return}
    let off=!riding?0:g.board===14?-20:skates?0:-4
-   function ball(x,y,z,a,b,c,col){e(x,y+off,z,a,b,c,col)}
+   function ball(x,y,z,a,b,c,col){
+     if(pony)e(x*.76,275+(y-326)*.76,z*.76-21,a*.76,b*.76,c*.76,col)
+     else e(x,y+off,z,a,b,c,col)
+   }
    for(let s of [-1,1]){
-     const foot=s*(pony?23:riding?63:36),step=s*stride*33,up=Math.max(0,-s*stride)*11
-     for(let i=0;i<=32;i++)ball(s*35+(foot-s*35)*i/32,349+i*(1.81-up/32),pony?s*80*i/32:skates?s*9*i/32:step*i/32,17,19,18,skin)
+     if(pony){
+       // Hip to knee runs forward around the saddle, calf folds back.
+       link(s*22,271,-20,s*70,317,13,22,17,dark)
+       link(s*60,308,6,s*71,319,14,18,17,pink)
+       link(s*71,321,14,s*75,363,-3,14,12,skin)
+       e(s*75,358,-3,15,15,15,top)
+       e(s*75,370,6,17,13,29,top)
+       e(s*75,380,7,18,6,31,white)
+       link(s*90,350,2,s*92,381,2,3,3,gold)
+       link(s*92,381,2,s*60,381,2,3,3,gold)
+       // Elbows stay close, with both hands on the reins.
+       e(s*43,225,-17,19,20,21,top)
+       link(s*44,229,-10,s*52,263,3,12,11,skin)
+       link(s*52,263,3,s*45,262,48,11,10,skin)
+       e(s*45,262,49,13,13,13,skin)
+       e(s*39,254,54,7,7,7,skin)
+       continue
+     }
+     const foot=s*(skates?43:riding?63:36),step=s*stride*33,up=Math.max(0,-s*stride)*11
+     for(let i=0;i<=32;i++)ball(s*35+(foot-s*35)*i/32,349+i*(1.81-up/32),skates?s*12*i/32:step*i/32,17,19,18,skin)
      ball(s*35,340,0,26,27,28,dark)
      ball(s*35,351,0,25,11,28,pink)
      if(skates){
        // High-top quad skates. Local x points from heel to toe on each foot.
-       const ankle=foot-s*9-4
-       const boot=(x,y,z,a,b,c,color)=>ball(ankle+x,y,z+s*9,a,b,c,color)
+       // Forward follows the toes, across follows the wheel axles.
+       const boot=(forward,y,across,length,height,width,color)=>
+         ball(foot+across,y,s*12+forward,width,height,length,color)
        const violet=g.board===15?'#5740af':palette[2], ivory='#fff3d7'
        for(const x of [-10,32]){
          boot(x,436,0,7,10,20,violet)
@@ -142,8 +300,6 @@ export function studio(canvas,pose='closet'){
          boot(-5,402,side*22,9,9,3,ivory)
          boot(-5,402,side*25,5,5,2,pink)
        }
-     }else if(pony){
-       ball(foot,408,s*82,27,20,20,top);ball(foot,420,s*82,29,8,21,white)
      }else{
        ball(foot,411-up,8+step,27,22,39,top)
        ball(foot,425-up,8+step,28,9,40,white)
@@ -180,24 +336,12 @@ export function studio(canvas,pose='closet'){
      for(let i=0;i<8;i++)ball((i%2-.5)*20,128+i*27,-107-i*3,39-i*2,31,30,hair)
      ball(0,335,-130,24,13,23,pink)
    }else for(let s of [-1,1]){ball(s*92,79,-20,38,36,43,pink);ball(s*103,59,-22,41,38,42,hair)}
-   ball(0,139,-16,111,107,99,hair);ball(0,150,10,102,93,94,skin)
+   ball(0,139,-16,111,107,99,hair);face=true;ball(0,150,10,102,93,94,skin);face=false
    for(let s of [-1,1]){
      ball(s*98,168,4,17,23,17,skin);ball(s*102,186,12,7,8,7,gold)
      ball(s*97,126,24,15,43,22,hair)
-     ball(s*42,158,95,17,blink?2:22,10,dark)
-     if(!blink){
-       ball(s*42,165,103,11,10,3,'#723249')
-       ball(s*42,156,104,10,13,4,'#21142d')
-       ball(s*42-5,149,108,6,7,4,white)
-       ball(s*42+5,165,107,3,3,2,white)
-       for(let k=0;k<8;k++)ball(s*(54+k),147-k*.7,100,2.3,2.3,2.3,dark)
-     }
-     ball(s*60,185,78,14,7,6,'#ff8076')
-     for(let i=-12;i<=12;i++)ball(s*(41+i),127+.034*i*i,93,3,2.5,4,hair)
      if(g.face===7){ball(s*43,156,107,39,33,8,gold);ball(s*43,156,111,35,29,9,dark);ball(s*43-10,145,119,10,4,2,'#b5bfff');ball(0,151,112,14,4,4,gold)}
    }
-   ball(0,198,92,17,11,5,dark);ball(0,193,96,15,4,3,white);ball(0,203,96,9,4,2,pink)
-   ball(0,176,103,6,5,5,'#ffae79')
    ball(0,78,22,100,48,80,hair)
    for(let i=-3;i<=3;i++)ball(i*24,88+Math.abs(i)*6,79-i*i*3,30,26,23,hair)
    if(g.head===4){
@@ -207,9 +351,9 @@ export function studio(canvas,pose='closet'){
      for(let s of [-1,1])ball(-61+s*25,83,86,23,26,14,pink)
      ball(-61,83,93,14,15,12,gold)
    }else{
-     e(0,43,28,64,14,64,gold)
-     for(let i=0;i<7;i++)e(50*Math.cos(i*.898),27,28+51*Math.sin(i*.898),13,22,13,gold)
-     e(0,42,91,11,12,9,pink)
+     ball(0,43,28,64,14,64,gold)
+     for(let i=0;i<7;i++)ball(50*Math.cos(i*.898),27,28+51*Math.sin(i*.898),13,22,13,gold)
+     ball(0,42,91,11,12,9,pink)
    }
    head=false
    ctx.putImageData(frame,0,0)
@@ -232,7 +376,8 @@ export function studio(canvas,pose='closet'){
      lean=still?0:pulse(6250,2200)*Math.sin((phase-6250)*Math.PI/1100)
      headAngle=-.085*wave+.17*lean
      stride=walking&&!still?Math.sin(time/67):0
-     const active=wave>0||lean!==0||walking!==0
+     canter=!still&&time<gallopUntil?Math.sin(time/62):0
+     const active=canter!==0||wave>0||lean!==0||walking!==0
      if(dirty||spinning||closed!==blink||active||gesturing){
        angle+=drag===null?(target-angle)*.2:target-angle
        if(Math.abs(target-angle)<.001)angle=target
@@ -251,5 +396,5 @@ export function studio(canvas,pose='closet'){
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>drag=null
  }
  requestAnimationFrame(tick)
- return {walk(dir){walking=dir;target=dir?dir*1.18:.25;dirty=true},set(outfit){g=outfit;dirty=false;draw()},turn(s){target+=s*Math.PI/4},spin(){if(!still)target+=Math.PI*2}}
+ return {gallop(){gallopUntil=performance.now()+405},walk(dir){walking=dir;target=dir?dir*1.18:.25;dirty=true},set(outfit){g=outfit;dirty=false;draw()},turn(s){target+=s*Math.PI/4},spin(){if(!still)target+=Math.PI*2}}
 }
