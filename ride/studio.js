@@ -1,4 +1,4 @@
-import {items,palettes} from './figure.js?v=20'
+import {items,palettes} from './figure.js?v=22'
 
 // Orthographic ellipsoid renderer. Intersect the camera ray with each surface,
 // keeping the nearest shaded sample per pixel, including on software-only PCs.
@@ -64,8 +64,32 @@ export function studio(canvas,pose='closet'){
      e(x-size*.1,y-size*.1,z+side*size*.95,size*.12,size*.12,size*.05,'#c6eaff')
    }
    // Exactly one mode is drawn. A fitting has no pedestal behind the wheels.
-   const skates=riding&&g.board===15
-   if(riding&&g.board===14){
+   const skates=riding&&g.board>=15&&g.board<=19
+   const pony=riding&&g.board===23
+   if(pony){
+     const pearl='#fff7ff',mane=['#e950a5','#ba7afa','#6bcfff','#60ecc7']
+     for(const side of [-1,1])for(const rear of [-1,1]){
+       const x=side*82+rear*13,z=rear*35
+       e(x,420,z,17,43,15,pearl);e(x,455,z,19,13,19,'#bf76ef')
+       e(x,443,z,18,6,18,gold)
+     }
+     for(let j=0;j<4;j++)for(let k=0;k<15;k++)e(-102-6*k,360+j*9+Math.sin(k*.31)*19-k,2+j*4,19,11,12,mane[j])
+     e(0,376,0,131,51,64,pearl);e(0,343,0,77,21,65,'#934cd0')
+     e(109,327,0,42,69,45,pearl)
+     for(let j=0;j<4;j++)e(87+5*j,274+j*22,0,25,38,53,mane[j])
+     for(const side of [-1,1]){
+       e(117,223,side*21,13,32,13,pearl);e(118,219,side*30,7,19,6,pink)
+     }
+     e(141,267,0,52,53,48,pearl)
+     e(177,296,0,38,27,41,'#ffaeca')
+     for(let j=0;j<18;j++)e(157+j*1.65,226-3.3*j,0,14-j*.74,6,14-j*.74,j%4?gold:'#fff4bd')
+     for(const side of [-1,1]){
+       e(146,266,side*46,10,blink?2:14,7,dark);if(!blink)e(149,261,side*52,4,4,3,white)
+       e(192,291,side*35,4,4,4,'#ad517a')
+       e(122,286,side*43,10,5,5,'#ff99b4')
+     }
+     e(127,232,0,32,13,41,mane[1])
+   }else if(riding&&g.board===14){
      for(let i of [-1,1])for(let j of [-1,1]){
        e(i*97,432,j*29,12,16,10,dark)
        wheel(i*97,448,j*29,20,j,i<0?1:2)
@@ -83,15 +107,15 @@ export function studio(canvas,pose='closet'){
    let off=!riding?0:g.board===14?-20:skates?0:-4
    function ball(x,y,z,a,b,c,col){e(x,y+off,z,a,b,c,col)}
    for(let s of [-1,1]){
-     const foot=s*(riding?63:36),step=s*stride*33,up=Math.max(0,-s*stride)*11
-     for(let i=0;i<=32;i++)ball(s*35+(foot-s*35)*i/32,349+i*(1.81-up/32),skates?s*9*i/32:step*i/32,17,19,18,skin)
+     const foot=s*(pony?23:riding?63:36),step=s*stride*33,up=Math.max(0,-s*stride)*11
+     for(let i=0;i<=32;i++)ball(s*35+(foot-s*35)*i/32,349+i*(1.81-up/32),pony?s*80*i/32:skates?s*9*i/32:step*i/32,17,19,18,skin)
      ball(s*35,340,0,26,27,28,dark)
      ball(s*35,351,0,25,11,28,pink)
      if(skates){
        // High-top quad skates. Local x points from heel to toe on each foot.
        const ankle=foot-s*9-4
        const boot=(x,y,z,a,b,c,color)=>ball(ankle+x,y,z+s*9,a,b,c,color)
-       const violet='#5740af', ivory='#fff3d7'
+       const violet=g.board===15?'#5740af':palette[2], ivory='#fff3d7'
        for(const x of [-10,32]){
          boot(x,436,0,7,10,20,violet)
          for(const side of [-1,1]){
@@ -109,11 +133,17 @@ export function studio(canvas,pose='closet'){
        boot(0,380,0,24,9,24,violet)
        boot(0,376,0,24,7,24,ivory)
        boot(0,385,0,25,5,25,palette[1])
+       if(g.board>15)for(let d of [-1,1]){
+         boot(0,403,24*d,10,10,3,ivory)
+         for(let j=0;j<g.board-13;j++)boot(-6+4*j,402+4*Math.sin(j*2),27*d,3,3,2,g.board===19?gold:deck)
+       }
        for(let j=0;j<3;j++) boot(19+5*j,390+6*j,0,5,3,22,ivory)
        for(const side of [-1,1]){
          boot(-5,402,side*22,9,9,3,ivory)
          boot(-5,402,side*25,5,5,2,pink)
        }
+     }else if(pony){
+       ball(foot,408,s*82,27,20,20,top);ball(foot,420,s*82,29,8,21,white)
      }else{
        ball(foot,411-up,8+step,27,22,39,top)
        ball(foot,425-up,8+step,28,9,40,white)

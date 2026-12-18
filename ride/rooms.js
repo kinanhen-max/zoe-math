@@ -1,12 +1,12 @@
-import {studio} from './studio.js?v=21'
-import {actor} from './figure.js?v=20'
+import {studio} from './studio.js?v=22'
+import {actor,petArt} from './figure.js?v=22'
 
 const shops=[
   ['הַגְּלִידֶרִיָּה','גְּלִידָה',['תּוּת','שׁוֹקוֹלָד','שְׁלוֹשָׁה כַּדּוּרִים'],'world-surf'],
   ['דּוּכַן הַמַּלַאוַח','מַלַאוַח',['מַלַאוַח','עִם עַגְבָנִיָּה','עִם בֵּיצָה'],'world-bakery'],
   ['הַפִּיצֶרִיָּה','פִּיצָה',['מְשֻׁלָּשׁ','עִם זֵיתִים','פִּיצָה שְׁלֵמָה'],'world-skatepark']
 ]
-const price=[1,3,6]
+const price=[2,5,9]
 const svg=art=>'<svg viewBox="0 0 100 100" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">'+art+'</svg>'
 const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
 const path=(d,c,s='none',w=3)=>`<path d="${d}" fill="${c}" stroke="${s}" stroke-width="${w}"/>`
@@ -54,7 +54,7 @@ export function rooms(main,gear,balance,buy){
       <section class="foodbar">${shops[i][2].map((name,n)=>btn('food'+n,food(i,n)+'<b>'+name+'</b><span>'+price[n]+coin+'</span>')).join('')}</section>
       <button class="pal" data-k="cat" aria-label="לַטְּפִי אֶת הֶחָתוּל"><img src="pics/obj-kitten.webp" alt=""></button>
       <button class="beachball" data-k="ball" aria-label="בִּעֲטִי בַּכַּדּוּר"><i></i></button>
-      <div class="walker">${actor('walk')}<aside>${held}</aside></div>
+      <div class="walker">${actor('walk')}${petArt(gear.pet)}<aside>${held}</aside></div>
       <div class="leisure">${btn('draw',pencil+'צִיּוּר')}${btn('puzzle',piece+'פָּאזֶל')}</div>
       <div class="tip" role="status">לְטִיּוּל, לַחֲצִי עַל הָרִצְפָּה אוֹ עַל הַחִצִּים.</div>
       <dialog></dialog></div>`
@@ -155,7 +155,7 @@ export function rooms(main,gear,balance,buy){
     const cost=price[order],cash=balance()
     const summary=`<div class="shopBill">${food(i,order)}<b>${shops[i][2][order]}<br>הַמְּחִיר: ${cost} ${coin}</b></div>`
     if(cash<=cost){
-      panel('poor',summary+`<p>יֵשׁ לָךְ ${cash} ${coin}. כְּדֵי לְשַׁלֵּם וּלְקַבֵּל עֹדֶף צָרִיךְ לְפָחוֹת ${cost+1} ${coin}.</p><p>בְּכָל מְשִׂימָה שֶׁתַּשְׁלִימִי בַּמַּפָּה תְּקַבְּלִי מַטְבֵּעַ.</p>`,()=>{})
+      panel('poor',summary+`<p>יֵשׁ לָךְ ${cash} ${coin}. כְּדֵי לְשַׁלֵּם וּלְקַבֵּל עֹדֶף צָרִיךְ לְפָחוֹת ${cost+1} ${coin}.</p><p>עַל כָּל שָׁלוֹשׁ מְשִׂימוֹת שֶׁתַּשְׁלִימִי בַּמַּפָּה תְּקַבְּלִי מַטְבֵּעַ.</p>`,()=>{})
       return
     }
     const amounts=[2,5,10,20].filter(a=>a>cost&&a<=cash)

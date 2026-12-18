@@ -1,5 +1,5 @@
-import {actor,defaultLook} from './figure.js?v=20'
-import {studio} from './studio.js?v=20'
+import {actor,defaultLook,petArt} from './figure.js?v=22'
+import {studio} from './studio.js?v=22'
 // The water is a number line. The board moves in whole tens or single units.
 // A safe landing is determined by the arithmetic, independent of the route.
 function ocean({ play, water }) {
@@ -51,9 +51,11 @@ function ocean({ play, water }) {
     difficulty = window.parent.zoeStage?.() ?? round
     ;[start, distance] = route[difficulty]
     start += (count - difficulty) % 10
-    if (count > 9 && difficulty === 9) {
-      start = [622, 123, 134, 151, 133, 234, 432, 321, 512, 341][count % 10]
-      distance = [19, 38, 28, 13, 26, 47, 16, 27, 35, 23][count % 10]
+    const cycle=Math.floor(count/10)
+    if(cycle){
+      difficulty=9
+      start=[622,123,134,151,133,234,432,321,512,341][round]+Math.min(3,cycle-1)*100+(cycle-1)%9
+      distance=[19,38,28,13,26,47,16,27,35,23][round]+Math.min(20,(cycle-1)*10)
     }
     goal = start - distance
     pos = start
@@ -97,7 +99,8 @@ function ocean({ play, water }) {
     $('#launch').hidden = true
     $('#trail').replaceChildren()
     buttons()
-    label(
+    const near=Math.round(distance/10)*10
+    label(cycle?(distance>near?'פָּרְקִי אֶת '+distance+' לְ־'+near+' וְעוֹד '+(distance-near)+'.':'קַל יוֹתֵר לְהוֹרִיד '+near+'. כַּמָּה תַּחְזִירִי יָמִינָה?'):
       [
         'כְּדֵי לְהוֹרִיד 11, הוֹרִידִי קֹדֶם 10 בַּחֵץ שְׂמֹאלָה.',
         'נְפָרֵק אֶת 12 לְ־10 וְעוֹד 2. הַתְחִילִי בְּ־10.',
@@ -170,7 +173,7 @@ function ocean({ play, water }) {
     const detour =
       trail.length - 1 >
       Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
-    window.parent.zoeWave?.(round, assisted || detour)
+    const reward=window.parent.zoeWave?.(round, assisted || detour)
     field.dataset.win = 'yes'
     water.celebrate()
     $('#gate').hidden = false
@@ -208,6 +211,7 @@ function ocean({ play, water }) {
           (distance + 10 - (distance % 10)) +
           ' וּלְתַקֵּן.',
       )
+    if(reward)$('#task').title=reward
     play('landing')
   }
   function ride(n) {
@@ -511,6 +515,7 @@ document.onkeydown = (e) => {
 const surfer=document.querySelector('#surfer')
 surfer.innerHTML=actor('travel')
 studio(surfer.querySelector('canvas'),'travel').set(window.parent.zoeGear || defaultLook())
+surfer.insertAdjacentHTML('beforeend',petArt(window.parent.zoeGear?.pet))
 game.setup(window.parent.zoeIndex?.() || 0)
 window.steer = (k) => game.key({ key: k, preventDefault() {} })
 window.parent.zoeReady?.(window)

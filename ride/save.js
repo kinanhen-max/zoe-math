@@ -17,14 +17,19 @@ function decode(raw,items){
   try{
     const s=JSON.parse(raw)
     if(!Array.isArray(s.progress)||s.progress.length!==7||!s.progress.every(p=>integer(p.stage)&&p.stage<=9&&integer(p.count)&&p.stage<=p.count&&typeof p.help==='boolean'))return null
-    if(!integer(s.idx)||s.idx>6||!integer(s.coins)||!integer(s.stars)||s.pts!==5*s.stars||s.progress.reduce((t,p)=>t+p.count,0)!==s.stars)return null
+    if(!integer(s.idx)||s.idx>6||!integer(s.coins)||!integer(s.stars)||!integer(s.pts))return null
+    if(s.earned===undefined){
+      if(s.pts!==5*s.stars||s.progress.reduce((t,p)=>t+p.count,0)!==s.stars)return null
+    }else if(!integer(s.earned)||!integer(s.clean)||s.clean>s.earned||s.pts<s.earned)return null
     if(!Array.isArray(s.owned)||!s.owned.every(i=>integer(i)&&items[i])||![0,4,8,11].every(i=>s.owned.includes(i)))return null
     for(const slot of ['board','hair','head','top','face']){
       const i=s.gear[slot]
       if(slot==='face'&&i===undefined)continue
-      if(!s.owned.includes(i)||items[i][0]!==slot)return null
+      if(!integer(i)||!s.owned.includes(i)||items[i][0]!==slot)return null
     }
-    for(const n of [14,15])if(!integer(s.gear.wheels[n])||s.gear.wheels[n]>5)return null
+    if(s.gear.pet!=null&&(!s.owned.includes(s.gear.pet)||items[s.gear.pet][0]!=='pet'))return null
+    if(!s.gear.wheels||typeof s.gear.wheels!=='object'||Object.values(s.gear.wheels).some(n=>!integer(n)||n>11))return null
+    if(s.owned.includes(23)&&s.unicorn!==true)return null
     if(!Array.isArray(s.routine)||!s.routine.every(n=>integer(n)&&n<4)||!Array.isArray(s.played)||!s.played.every(n=>integer(n)&&n<=12))return null
     return s
   }catch{return null}
