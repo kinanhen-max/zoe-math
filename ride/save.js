@@ -1,6 +1,7 @@
+import {choose} from './family.js?v=24'
 // The live adventure and the old Firestore game have separate inventories.
 const key='zoe-math.ride.1'
-const guest=new URLSearchParams(location.search).get('test')==='1'
+let guest=new URLSearchParams(location.search).get('test')==='1'
 const integer=n=>Number.isSafeInteger(n)&&n>=0
 function warn(){
   let note=document.querySelector('#save-note')
@@ -34,7 +35,9 @@ function decode(raw,items){
     return s
   }catch{return null}
 }
-export function storage(items){
+export async function storage(items){
+  const session=await choose(raw=>decode(raw,items))
+  guest=guest||session?.guest
   let raw=null,valid=false
   function read(){
     if(guest)return
@@ -56,6 +59,7 @@ export function storage(items){
       if(valid)localStorage.setItem(key+'.backup',raw)
       localStorage.setItem(key,next)
       raw=next;valid=true
+      session?.changed()
       document.querySelector('#save-note')?.remove()
     }catch{warn()}
   }

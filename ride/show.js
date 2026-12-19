@@ -1,6 +1,6 @@
 import {valley} from './valley.js?v=23'
 import {rooms, entrance} from './rooms.js?v=23'
-import {storage} from './save.js?v=22'
+import {storage} from './save.js?v=24'
 import {studio} from './studio.js?v=23'
 import { items, petArt, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=22'
 import { clef } from '../preview-v2/clef.js'
@@ -74,7 +74,7 @@ const progress = worlds.map(() => ({ stage: 0, count: 0, help: false }))
 let cursor = 0,
   queue = [],
   variation = 0
-const checkpoint=storage(items)
+const checkpoint=await storage(items)
 const saved=checkpoint.read()
 if(saved){
   ;({idx,coins,stars,played,routine,pts}=saved)
