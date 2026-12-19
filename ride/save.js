@@ -1,4 +1,4 @@
-import {choose} from './family.js?v=24'
+import {choose} from './family.js?v=25'
 // The live adventure and the old Firestore game have separate inventories.
 const key='zoe-math.ride.1'
 let guest=new URLSearchParams(location.search).get('test')==='1'
@@ -66,5 +66,5 @@ export async function storage(items){
   if(!guest)window.addEventListener('storage',e=>{
     if(e.key===key&&e.newValue!==raw)location.reload()
   })
-  return {read,write}
+  return {read,write,allowReport:!guest}
 }

@@ -1,6 +1,7 @@
+import {track} from './parents.js?v=25'
 import {valley} from './valley.js?v=23'
 import {rooms, entrance} from './rooms.js?v=23'
-import {storage} from './save.js?v=24'
+import {storage} from './save.js?v=25'
 import {studio} from './studio.js?v=23'
 import { items, petArt, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=22'
 import { clef } from '../preview-v2/clef.js'
@@ -89,6 +90,7 @@ if(saved){
     if(saved.earned===undefined)progress[i].count=Math.min(track.count,10)
   })
 }
+const report=track(saved,save,()=>({earned,clean,counts:progress.map(p=>p.count)}))
 function refreshMap(){
   lap=Math.floor(Math.min(...progress.map(p=>p.count))/10)
   completed.clear()
@@ -96,14 +98,16 @@ function refreshMap(){
 }
 refreshMap()
 function save(){
-  checkpoint.write({unicorn,earned,clean,idx,gear,owned:[...owned],coins,pts,stars,progress,played:played.slice(-10),routine})
+  checkpoint.write({recent:report.rows,unicorn,earned,clean,idx,gear,owned:[...owned],coins,pts,stars,progress,played:played.slice(-10),routine})
 }
-function mark() {
-  if(progress[idx].help)return
+function mark(type='error',detail='',speech) {
+  report.event(type,detail,speech)
+  if(progress[idx].help)return save()
   progress[idx].help = true
   save()
 }
 function finish() {
+  report.event('done')
   const track=progress[idx]
   const assisted=track.help
   if(!assisted)track.stage=Math.min(9,track.stage+1)
@@ -123,7 +127,7 @@ function finish() {
   return lastPrize
 }
 function wrong(text) {
-  mark()
+  mark('error',text)
   say(text)
 }
 
@@ -165,6 +169,7 @@ function view(name, content) {
   wallet()
 }
 function map() {
+  report.leave()
   if(celebrate){celebrate=false;return finale()}
   const coords = [
     [88, 65], [75, 25], [63, 65], [50, 25], [37, 65], [25, 25], [12, 65],
@@ -410,7 +415,7 @@ function openWorld(i) {
     variation=(cycle*7+level*3)%97
   }
   if (!i) {
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=23"></iframe>')
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=25"></iframe>')
     queue = []
     $('iframe').focus()
     return
@@ -419,11 +424,17 @@ function openWorld(i) {
 }
 window.zoeWave = (n, a) => {
   if (screen === 'waves') {
-    if (a) mark()
+    if (a&&!progress[idx].help) progress[idx].help=true
     return finish()
   }
 }
-window.zoeAssist = () => {if(screen==='waves') mark()}
+window.zoeStart=(a,b)=>{if(screen==='waves')report.begin(0,progress[0].count,a+' − '+b,progress[0].help)}
+window.zoeAssist = (type,speech) => {if(screen==='waves') mark(type,'',speech)}
+window.zoeTrail=(path,long)=>{
+ if(screen!=='waves'||!report.current)return
+ report.current.long=long
+ report.current.log=['⁦'+path.slice(0,30).join(' → ')+(path.length>30?' …':'')+'⁩']
+}
 window.zoeStage = () => progress[0].stage
 window.zoeCount = () => progress[0].count
 window.zoeIndex = () => progress[0].count % 10
@@ -462,7 +473,7 @@ function game() {
   const act = handler
   handler = (k) => {
     if (k === 'hint') {
-      mark()
+      mark('hint')
       return say(hints[Math.min(h++, 1)])
     }
     if (k === 'reset') {
@@ -502,6 +513,7 @@ function win(text) {
 // Keep the model on screen. A prediction becomes the next move.
 function predict(container,question,answer,steps,onSuccess){
   const el=$(container),previous=handler,oldKeys=keys,oldHints=hints
+  if(screen!=='quest')report.event('step',question)
   let input='',tries=0
   const coach=()=>{const tip=steps[tries++%steps.length];say(tip);wait(6000,()=>{if(el.querySelector('.digits')&&$('#prompt')?.textContent===tip)say(question)})}
   h=0;hints=steps
@@ -510,18 +522,19 @@ function predict(container,question,answer,steps,onSuccess){
   const draw=()=>{el.querySelector('output').textContent=input||'?'}
   handler=k=>{
     if(k==='reset'&&screen!=='quest')return game()
-    if(k==='hint'){if(screen!=='quest')mark();return coach()}
+    if(k==='hint'){if(screen!=='quest')mark('hint');return coach()}
     if(typeof k!=='string'||!k.startsWith('d'))return
     const v=k.slice(1)
     if(v==='del')input=input.slice(0,-1)
     if(/^\d$/.test(v)&&input.length<4)input=String(Number(input+v))
     if(v==='go'&&input){
       if(+input===answer){
+        if(screen!=='quest')report.event('ok','פתרה '+input)
         el.replaceChildren()
         handler=previous;keys=oldKeys;hints=oldHints;h=0
         return onSuccess()
       }
-      input='';if(screen!=='quest')mark();coach()
+      if(screen!=='quest')mark('error','ניסתה '+input);input='';coach()
     }
     draw()
   }
@@ -539,6 +552,7 @@ function skate() {
   const choices = range(3).map(
     (i) => nums[3] + (((i + level) % 3) - 1) * (level < 2 ? 5 : 10),
   )
+  report.begin(idx,progress[idx].count,nums.slice(0,3).join(", ") + ", …",progress[idx].help)
   scene(
     'גַּלִּי אֶת גֹּדֶל הַקְּפִיצָה. לַחֲצִי עַל הָרַמְפָּה הַבָּאָה.',
     '<div id="park" dir="ltr"><div id="skater">' +
@@ -588,7 +602,7 @@ function skate() {
       return
     }
     if (+k !== nums[p + 1]) {
-      mark()
+      mark('error','ניסיון '+k)
       h++
       say('בִּדְקִי אֶת הַמֶּרְחָק בֵּין ' + nums[p - 1] + ' לְ־' + nums[p] + '.')
       return
@@ -610,6 +624,7 @@ function pets() {
     total = each * count
   let portions = range(count).map(() => 0),
     remaining = total
+  report.begin(idx,progress[idx].count,total+' ÷ '+count,progress[idx].help)
   scene(
     'חַלְּקִי אֶת כָּל הַחֲטִיפִים שָׁוֶה בְּשָׁוֶה. לַחֲצִי עַל קְעָרָה.',
     '<div id="treats"></div><div id="animals">' +
@@ -635,6 +650,7 @@ function pets() {
   draw()
   if(cycle){
     const group=Math.floor((each-1)/10)*10
+    report.topic='large'
     return predict('#game .actions','חַלְּקִי '+total+' חֲטִיפִים בֵּין '+count+' גּוּרִים. כַּמָּה לְכָל גּוּר?',each,
       ['חִשְׁבִי כַּמָּה יִשָּׁאֲרוּ אִם תִּתְּנִי '+group+' לְכָל גּוּר.',
       'חַלְּקִי אֶת הַשְּׁאָר: ⁦'+group+' + ('+(total-count*group)+' ÷ '+count+')⁩'],()=>{
@@ -666,7 +682,7 @@ function pets() {
     if (remaining === 0) {
       if (portions.every((n) => n === each))
         return win(total + ' ÷ ' + count + ' = ' + each)
-      mark()
+      mark('error',portions.join(', '))
       h++
       remaining = portions.reduce((a, n) => a + Math.max(0, n - each), 0)
       portions = portions.map((n) => Math.min(n, each))
@@ -683,6 +699,7 @@ function market() {
   let packs = 0,
     paid = false,
     change = 0
+  report.begin(idx,progress[idx].count,trays+' × '+qty+' · '+cash+' − '+price,progress[idx].help)
   scene(
     'הַזְמָנָה לְדִין: ' + trays + ' מַגָּשִׁים, ' + qty + ' עוּגִיּוֹת בְּכָל מַגָּשׁ. הַכֹּל בְּ־' + price + ' ₪.',
     '<div class="counter"><div id="order"></div><div id="till"></div></div>',
@@ -724,6 +741,7 @@ function market() {
       packs += n
       fill()
       if (packs === trays * qty) {
+        report.topic='change'
         paid = true
         locked = true
         say(trays + ' × ' + qty + ' = ' + packs)
@@ -732,6 +750,7 @@ function market() {
           pay()
           if(cycle){
             const next=Math.ceil(price/10)*10
+            report.topic='change'
             return predict('#till','כַּמָּה עֹדֶף צָרִיךְ לָתֵת לְדִין?',cash-price,
               ['הַשְׁלִימִי מִן הַמְּחִיר לְ־'+next+', וְאָז לַסְּכוּם שֶׁדִּין שִׁלֵּם.',
                'חַבְּרִי שְׁתֵּי קְפִיצוֹת: ⁦('+next+' − '+price+') + ('+cash+' − '+next+')⁩'],
@@ -747,7 +766,7 @@ function market() {
       return
     }
     if (price + change + Number(k) > cash) {
-      mark()
+      mark('error','ניסיון '+k)
       h++
       return say('זֶה יוֹתֵר מִדַּי. נַסִּי מַטְבֵּעַ קָטָן יוֹתֵר.')
     }
@@ -764,6 +783,7 @@ function gym() {
       (variation + (level === 3 || level === 6 ? 1 : 0)) % 4
     ]
   let path = [origin]
+  report.begin(idx,progress[idx].count,cycle?width+' × '+height:'מסלול של '+length+' צעדים',progress[idx].help)
   scene(
     cycle?'צַיְּרִי מַלְבֵּן: '+width+' צְעָדִים לָרֹחַב וְ־'+height+' לַגֹּבַהּ.':'צַיְּרִי מַסְלוּל סָגוּר שֶׁל ' + length + ' צְעָדִים בַּחִצִּים אוֹ בִּלְחִיצָה.',
     '<div id="mat" dir="ltr"><svg viewBox="0 0 600 300" preserveAspectRatio="none"><polyline id="cord" fill="none" stroke="#ff557d" stroke-linejoin="round" stroke-width="9"/></svg>' +
@@ -811,6 +831,7 @@ function gym() {
         ),
       )
   }
+  if(cycle)report.topic='rect'
   paint()
   handler = (k) => {
     if (k === 'undo') {
@@ -843,6 +864,7 @@ function gym() {
     )
     if(i===origin&&cycle){
       const unit=7+(variation+cycle)%7
+      report.topic='perimeter'
       return predict('#game .actions','כָּל צַעַד הוּא '+unit+' מֶטְרִים. מָה הֶקֵּף הַמַּלְבֵּן בִּמְטָרִים?',length*unit,
         ['חַבְּרִי אֹרֶךְ וָרֹחַב וְהַכְפִּילִי בִּשְׁתַּיִם.',
          'כִּפְלִי אֶת מִסְפַּר הַצְּעָדִים בְּאֹרֶךְ כָּל צַעַד: ⁦'+length+' × '+unit+'⁩'],
@@ -892,6 +914,7 @@ function dance() {
     [3, 2, 1, 0, 1, 1, 3, 0],
   ][level].map((n) => (n + variation) % 4)
   let moves = []
+  report.begin(idx,progress[idx].count,pattern.map(n=>arrows[n]).join(' '),progress[idx].help)
   scene(
     'חִזְרִי עַל הָרִקּוּד פַּעֲמַיִם לְפִי הַחִצִּים.',
     '<div id="pattern" dir="ltr"></div><div class="performer">' +
@@ -921,7 +944,7 @@ function dance() {
   handler = (k) => {
     let n = +k
     if (pattern[moves.length % pattern.length] !== n) {
-      mark()
+      mark('error','ניסיון '+k)
       h++
       say('נַסִּי שׁוּב מֵהַצַּעַד הַמֻּדְגָּשׁ.')
       $('.beat').textContent = arrows[pattern[moves.length % pattern.length]]
@@ -935,6 +958,7 @@ function dance() {
       routine = moves.slice()
       if(cycle){
         const repeats=12+level+Math.min(8,cycle),n=pattern.length
+        report.topic='repeats'
         return predict('#game .actions','בְּכָל סִבּוּב '+n+' צְעָדִים. כַּמָּה צְעָדִים בְּ־'+repeats+' סִבּוּבִים?',n*repeats,
           ['חַשְּׁבִי קֹדֶם כַּמָּה צְעָדִים יֵשׁ בְּ־10 סִבּוּבִים.',
           'חַבְּרִי: ⁦'+n+' × 10 + '+n+' × '+(repeats-10)+'⁩'],
@@ -983,6 +1007,7 @@ function piano() {
   const white = [0, 2, 4, 5, 7, 9, 11, 12],
     labels = ['דּוֹ', 'רֶה', 'מִי', 'פָה', 'סוֹל', 'לָה', 'סִי', 'דּוֹ'],
     y = 96 - white.indexOf(from) * 6
+  report.begin(idx,progress[idx].count,labels[white.indexOf(from)]+' · '+delta+' חצאי טון',progress[idx].help)
   scene(
     'נַגְּנִי אֶת הַתָּו שֶׁעַל הַחַמְשָׁה.',
     '<svg id="staff" viewBox="0 0 400 120">' +
@@ -1090,6 +1115,7 @@ function piano() {
     const n = +k
     sound([n])
     if (!first && n === from) {
+      report.topic='interval'
       first = true
       $('[data-k="' + n + '"]').classList.add('pressed')
       hear.textContent = label()
@@ -1108,7 +1134,7 @@ function piano() {
       win('הַמֶּרְחָק בַּחֲצָאֵי טוֹן: ' + (to - from))
       return
     }
-    mark()
+    mark('error','קליד '+(n+1))
     say(
       first
         ? n < to
@@ -1148,6 +1174,7 @@ else {
     refreshMap()
   }
   map()
+  if(params.get('parents')==='1'&&checkpoint.allowReport)window.dispatchEvent(new Event('parents'))
   if(trial)handler('rooms')
   if(params.get('valley')==='1')challenge()
 }

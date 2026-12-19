@@ -184,10 +184,11 @@ function install(session){
  document.querySelector('header').append(b)
  b.onclick=async()=>{
   if(session.guest)return location.reload()
-  const list=[['חֲזָרָה לַמִּשְׂחָק',0],['הַחְלָפָה אוֹ סִנְכְרוּן מֵחָדָשׁ',1]]
+  const list=[['דּוּחַ הוֹרִים',4],['חֲזָרָה לַמִּשְׂחָק',0],['הַחְלָפָה אוֹ סִנְכְרוּן מֵחָדָשׁ',1]]
   if(session.status==='נִשְׁמַר בֶּעָנָן')list.unshift(['הַעְתָּקַת קִשּׁוּר מִשְׁפַּחְתִּי',2])
   else if(read(root))list.unshift(['הַעְתָּקַת גִּבּוּי לְמַכְשִׁיר אַחֵר',3])
   const a=await promptBox('זוֹאִי · '+session.status,'רַק לַמִּשְׁפָּחָה. כָּל מִי שֶׁיֵּשׁ לוֹ קִשּׁוּר יוּכַל לְשַׂחֵק וּלְשַׁנּוֹת אֶת הַשְּׁמִירָה.',list)
+  if(a===4)window.dispatchEvent(new Event('parents'))
   if(a===1)location.reload()
   if(a===2||a===3){
    const url=session.link()+(a===3?'.'+await session.snapshot():'')

@@ -58,6 +58,7 @@ function ocean({ play, water }) {
       distance=[39,48,38,53,46,57,36,47,55,63][round]+Math.min(20,(cycle-1)*10)
     }
     goal = start - distance
+    window.parent.zoeStart?.(start,distance)
     pos = start
     trail = [pos]
     left = start - Math.ceil(distance / 10) * 10
@@ -173,6 +174,7 @@ function ocean({ play, water }) {
     const detour =
       trail.length - 1 >
       Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
+    window.parent.zoeTrail?.(trail,detour)
     const reward=window.parent.zoeWave?.(round, assisted || detour)
     field.dataset.win = 'yes'
     water.celebrate()
@@ -219,7 +221,7 @@ function ocean({ play, water }) {
       return
     if (pos + n < left || pos + n > right) {
       assisted = true
-      window.parent.zoeAssist?.()
+      window.parent.zoeAssist?.('error',pos<goal?'back':pos-goal>=10?'ten':'small')
       label('הִגַּעְתְּ לִקְצֵה הַגַּל. שַׁנִּי כִּוּוּן.')
       return
     }
@@ -269,23 +271,14 @@ function ocean({ play, water }) {
   $('#waterHint').onclick = () => {
     if (locked || landed) return
     assisted = true
-    window.parent.zoeAssist?.()
-    const n = goal - pos
-    if (hint++ === 0)
-      label(
-        n > 0
-          ? 'הוֹרַדְתְּ יוֹתֵר מִדַּי. אֵיךְ תַּחְזִירִי אֶת מַה שֶּׁחָסֵר?'
-          : 'בִּמְקוֹם לִסְפֹּר אֶחָד אֶחָד, חַפְּשִׂי עֲשָׂרָה קְרוֹבָה.',
-      )
-    else {
-      label(guide())
-      $('#gate').hidden = false
-      $(
-        '#moves [data-hop="' +
-          (n > 0 ? 1 : n <= -6 && pos - 10 >= left ? -10 : -1) +
-          '"]',
-      )?.classList.add('pulse')
-    }
+    const gap=pos-goal
+    const jump=gap<0?1:gap>=10||gap>5&&pos-10>=left&&difficulty>2?-10:-1
+    const near=pos===start&&distance===39
+    window.parent.zoeAssist?.('hint',near?'near':gap<0?'back':jump===-1?'small':gap<10?'round':'ten')
+    label(near?'⁦39 = 40 − 1⁩ · הוֹרִידִי 40 וְהַחֲזִירִי 1.':guide())
+    hint++
+    $('#gate').hidden=false
+    $('#moves [data-hop="'+jump+'"]')?.classList.add('pulse')
   }
   $('#launch').onclick = () => {
     if (round === 9) {

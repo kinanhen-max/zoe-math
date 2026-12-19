@@ -7,3 +7,9 @@ dialog.family::backdrop{background:linear-gradient(#18336855,#081b5099),url(dusk
 @media(max-width:800px){.map header:has(#family){gap:5px;flex-wrap:wrap}.map #family{padding:4px 7px}.map header:has(#family) #wallet{gap:5px;padding:6px;font-size:13px}}
 @media(max-width:1130px) and (min-width:761px){.map:has(#family) h1{padding-top:11vh;font-size:3.2vw}}
 @media(max-width:760px),(max-aspect-ratio:4/5){.map:has(#family) main{padding-top:119px}.map header:has(#family) #wallet{flex-basis:100%;padding:4px}}
+dialog.report{width:min(94vw,750px);max-height:90dvh;overflow:auto;text-align:right;font:500 17px/1.65 Arial,sans-serif;padding:24px}
+.report article,.report details{border:1px solid #ffffff40;border-radius:15px;padding:14px;margin:12px 0;background:#071e39aa}
+.report article b,.report summary{color:#ffdb72;font-weight:bold}
+.report small{font-size:15px;color:#c7e7ff;display:block}
+.report input,.report select,.report button{display:block;width:100%;min-height:46px;border-radius:14px;font-size:17px;padding:8px;margin:9px 0;box-sizing:border-box}
+.report summary{cursor:pointer}.report button:first-child{width:auto;padding-inline:18px}
