@@ -1,4 +1,4 @@
-import {talk,stopTalk,configure} from './teacher.js?v=25'
+import {talk,stopTalk,configure} from './teacher.js?v=26'
 const subjects=['חיסור בקפיצות','זיהוי הפרש קבוע','חלוקה שווה','כפל ועודף','מסלול והיקף','סדרות וכפל','קריאת תווים ומרווחים']
 const advice=['נסו 73 פחות 19. בקשו ממנה להסביר למה מחזירים אחד אחרי שהורדנו 20.','כסו את המספר הבא. בקשו ממנה למצוא את ההפרש ולבדוק אותו שוב בין שני מספרים אחרים.','חלקו 24 חפצים ל־4 קבוצות. התחילו בחמישה לכל קבוצה ובדקו מה נותר.','המחיר 37 והשטר 50. בקשו ממנה להגיע קודם ל־40 ואז ל־50 ולחבר את הקפיצות.','ציירו מלבן. ספרו את הצעדים סביבו ובדקו אילו צלעות שוות.','בצעו רצף של שלושה צעדים ארבע פעמים. בקשו ממנה לנבא מראש כמה צעדים יהיו.','מצאו שני קלידים סמוכים. ספרו מעברים, כולל הקלידים השחורים, בלי לספור את קליד ההתחלה.']
 const clean=r=>!r.h&&!r.e&&!r.prior
@@ -29,7 +29,7 @@ export function track(saved,save,summary){
   const r=current
   r.t=Date.now()
   if(type==='hint'){r.h++;talk(speech)}
-  if(type==='error'){r.e++;talk(speech)}
+  if(type==='error'){r.e++;talk(speech==='back'?'react_overshoot':speech)}
   if(detail&&r.log.length<8)r.log.push(String(detail).replace(/[\u0591-\u05bd\u05bf-\u05c7]/g,'').slice(0,60))
   if(type==='done'){r.done=true;current=null;stopTalk()}
  }
@@ -46,11 +46,19 @@ export function track(saved,save,summary){
   box.onclose=()=>box.remove()
   el(box,'button','סגירה ×').onclick=()=>box.close()
   el(box,'h2','דוח ההורים של זואי')
-  const {earned,clean:base,counts}=summary()
+  const {earned,clean:base,counts,tutor}=summary()
   el(box,'p',counts.reduce((a,b)=>a+b,0)+' משימות במסלול · '+base+' מתוך '+earned+' השלמות במונה העצמאי של המשחק')
   el(box,'small','המונה הישן כולל תנאי יעילות בגלים. הפירוט מתחיל מהעדכון ובו עד 70 משימות אחרונות. זמן נמדד כשהלשונית גלויה.')
+  if(tutor?.step){
+   const line=tutor.retention
+    ?('בדיקת זכירה בחיסור בעיגול: '+(tutor.retention.ok?'הצליחה לבד':'עדיין צריכה חיזוק')+' · '+tutor.retention.date)
+    :tutor.step>=3
+     ?('שיעור החיסור בעיגול הושלם ב־'+tutor.learnedOn.split('-').reverse().join('.')+'. בדיקת הזכירה תופיע ביום אחר.')
+     :('שיעור החיסור בעיגול בשלב '+tutor.step+' מתוך 4.')
+   el(box,'p',line)
+  }
   const details=el(box,'details','')
-  el(details,'summary','הסברים קוליים · ElevenLabs')
+  el(details,'summary','הסברים קוליים · סבתא מזל')
   configure(details)
   const filter=el(box,'select','')
   filter.setAttribute('aria-label','תקופה')

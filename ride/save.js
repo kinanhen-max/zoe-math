@@ -1,4 +1,4 @@
-import {choose} from './family.js?v=25'
+import {choose} from './family.js?v=26'
 // The live adventure and the old Firestore game have separate inventories.
 const key='zoe-math.ride.1'
 let guest=new URLSearchParams(location.search).get('test')==='1'
@@ -32,6 +32,12 @@ function decode(raw,items){
     if(!s.gear.wheels||typeof s.gear.wheels!=='object'||Object.values(s.gear.wheels).some(n=>!integer(n)||n>11))return null
     if(s.owned.includes(23)&&s.unicorn!==true)return null
     if(!Array.isArray(s.routine)||!s.routine.every(n=>integer(n)&&n<4)||!Array.isArray(s.played)||!s.played.every(n=>integer(n)&&n<=12))return null
+    if(s.tutor!==undefined){
+      const t=s.tutor
+      if(!t||typeof t!=='object'||!integer(t.step)||t.step>4)return null
+      if(t.learnedOn!=null&&typeof t.learnedOn!=='string')return null
+      if(t.retention!=null&&(typeof t.retention!=='object'||typeof t.retention.ok!=='boolean'))return null
+    }
     return s
   }catch{return null}
 }

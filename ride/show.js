@@ -1,10 +1,12 @@
-import {track} from './parents.js?v=25'
-import {valley} from './valley.js?v=23'
+import {track} from './parents.js?v=26'
+import {valley} from './valley.js?v=26'
 import {rooms, entrance} from './rooms.js?v=23'
-import {storage} from './save.js?v=25'
-import {studio} from './studio.js?v=23'
+import {storage} from './save.js?v=26'
+import {studio} from './studio.js?v=26'
 import { items, petArt, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=22'
 import { clef } from '../preview-v2/clef.js'
+import {talk} from './teacher.js?v=26'
+import {blankTutor,needsRetention,openTutor,today} from './tutor.js?v=26'
 const $ = (s) => document.querySelector(s),
   main = $('main')
 
@@ -58,6 +60,7 @@ let gear = (window.zoeGear = defaultLook()),
   pts = 0,
   stars = 0
 let unicorn=false, lap=0, cycle=0, earned=0, clean=0, lastPrize='', celebrate=false
+let tutor=blankTutor(), misses=0, smart=false, tutorOpen=false
 let completed = new Set(),
 
   idx = 0,
@@ -89,8 +92,9 @@ if(saved){
     // Replays from the old, capped course count towards the wallet only.
     if(saved.earned===undefined)progress[i].count=Math.min(track.count,10)
   })
+  if(saved.tutor)tutor={...blankTutor(),...saved.tutor}
 }
-const report=track(saved,save,()=>({earned,clean,counts:progress.map(p=>p.count)}))
+const report=track(saved,save,()=>({earned,clean,counts:progress.map(p=>p.count),tutor}))
 function refreshMap(){
   lap=Math.floor(Math.min(...progress.map(p=>p.count))/10)
   completed.clear()
@@ -98,13 +102,28 @@ function refreshMap(){
 }
 refreshMap()
 function save(){
-  checkpoint.write({recent:report.rows,unicorn,earned,clean,idx,gear,owned:[...owned],coins,pts,stars,progress,played:played.slice(-10),routine})
+  checkpoint.write({recent:report.rows,unicorn,earned,clean,idx,gear,owned:[...owned],coins,pts,stars,progress,played:played.slice(-10),routine,tutor})
 }
 function mark(type='error',detail='',speech) {
   report.event(type,detail,speech)
+  if(type==='error'){
+    misses++
+    if(misses===2)wait(400,guideMisses)
+  }
   if(progress[idx].help)return save()
   progress[idx].help = true
   save()
+}
+function guideMisses(){
+  talk('react_two_misses')
+  if(idx===0&&(tutor.step<3||needsRetention(tutor)))return startTutor()
+  say('בּוֹאִי נִפְתֹּר אֶת זֶה יַחַד, צַעַד אַחֲרֵי צַעַד.')
+  if(hints)say(hints[Math.min(h++,hints.length-1)])
+}
+function coachWin(assisted){
+  if(assisted)talk('react_after_hint_success')
+  else if(smart)talk('react_good_strategy')
+  smart=false
 }
 function finish() {
   report.event('done')
@@ -118,6 +137,7 @@ function finish() {
   celebrate=lap>oldLap
   earned++;pts++
   if(!assisted)clean++
+  coachWin(assisted)
   const gold=earned%3===0, star=!assisted&&clean%5===0
   if(gold)coins++
   if(star)stars++
@@ -405,17 +425,36 @@ document.onkeydown = (e) => {
   choices[i < 0 ? 0 : (i + dir + choices.length) % choices.length].focus()
   e.preventDefault()
 }
+function startTutor(){
+  tutorOpen=true
+  view('tutor','')
+  const session=openTutor(main,tutor,save,()=>{
+    tutorOpen=false
+    map()
+  })
+  handler=session.click
+  keys=session.key
+}
+function maybeTutor(){
+  const params=new URLSearchParams(location.search)
+  if(params.get('retention')==='1'){
+    tutor.step=Math.max(tutor.step,3)
+    tutor.learnedOn=tutor.learnedOn&&tutor.learnedOn<today()?tutor.learnedOn:'2000-01-01'
+    tutor.retention=null
+  }
+  if(params.get('tutor')==='1'||needsRetention(tutor))return startTutor()
+}
 function openWorld(i) {
   idx = i
+  misses=0
+  smart=false
+  // Mastery stays on stage. Lap position only changes the story count.
   level = progress[i].stage
-  variation = (progress[i].count - level) % 10
   cycle=Math.floor(progress[i].count/10)
-  if(cycle){
-    level=progress[i].count%10
-    variation=(cycle*7+level*3)%97
-  }
+  variation = cycle ? (cycle*7+level*3)%97 : (progress[i].count - level) % 10
   if (!i) {
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=25"></iframe>')
+    if(tutor.step<3||needsRetention(tutor))return startTutor()
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=26"></iframe>')
     queue = []
     $('iframe').focus()
     return
@@ -430,6 +469,12 @@ window.zoeWave = (n, a) => {
 }
 window.zoeStart=(a,b)=>{if(screen==='waves')report.begin(0,progress[0].count,a+' − '+b,progress[0].help)}
 window.zoeAssist = (type,speech) => {if(screen==='waves') mark(type,'',speech)}
+window.zoeCoach = (kind) => {
+  if(screen!=='waves'&&screen!=='activity')return
+  if(kind==='count_ones')talk('react_count_ones')
+  if(kind==='overshoot')talk('react_overshoot')
+  if(kind==='strategy')smart=true
+}
 window.zoeTrail=(path,long)=>{
  if(screen!=='waves'||!report.current)return
  report.current.long=long
@@ -438,6 +483,7 @@ window.zoeTrail=(path,long)=>{
 window.zoeStage = () => progress[0].stage
 window.zoeCount = () => progress[0].count
 window.zoeIndex = () => progress[0].count % 10
+window.zoeCycle = () => Math.floor(progress[0].count/10)
 window.zoeDone = leave
 window.zoeReady = (child) => {
   if (screen!=='waves' || $('iframe').contentWindow !== child) return
@@ -568,16 +614,19 @@ function skate() {
     p++
     locked = true
     const el = $('#skater')
+    el.classList.add('rolling')
     el.style.left = 10 + 20 * p + '%'
     el.querySelector('canvas').animate(
       [
-        { transform: 'translateY(0)' },
-        { transform: 'translateY(-15vh) rotate(-18deg)', offset: 0.48 },
-        { transform: 'translateY(0)' },
+        { transform: 'translateY(0) rotate(0deg)' },
+        { transform: 'translateY(-11vh) rotate(-12deg)', offset: 0.42 },
+        { transform: 'translateY(-2vh) rotate(4deg)', offset: 0.78 },
+        { transform: 'translateY(0) rotate(0deg)' },
       ],
-      550,
+      { duration: 680, easing: 'cubic-bezier(.22,.7,.28,1)' },
     )
-    wait(560, () => {
+    wait(700, () => {
+      el.classList.remove('rolling')
       locked = false
       if (p === 4) return win(nums.slice(0, 5).join(' · '))
       if (p >= 2) {
@@ -654,7 +703,7 @@ function pets() {
     return predict('#game .actions','חַלְּקִי '+total+' חֲטִיפִים בֵּין '+count+' גּוּרִים. כַּמָּה לְכָל גּוּר?',each,
       ['חִשְׁבִי כַּמָּה יִשָּׁאֲרוּ אִם תִּתְּנִי '+group+' לְכָל גּוּר.',
       'חַלְּקִי אֶת הַשְּׁאָר: ⁦'+group+' + ('+(total-count*group)+' ÷ '+count+')⁩'],()=>{
-        portions.fill(each);remaining=0;draw();win(total+' ÷ '+count+' = '+each)
+        smart=true;portions.fill(each);remaining=0;draw();win(total+' ÷ '+count+' = '+each)
       })
   }
   handler = (k) => {
@@ -680,8 +729,10 @@ function pets() {
     })
     draw()
     if (remaining === 0) {
-      if (portions.every((n) => n === each))
+      if (portions.every((n) => n === each)){
+        if(k==='all'||k==='double')smart=true
         return win(total + ' ÷ ' + count + ' = ' + each)
+      }
       mark('error',portions.join(', '))
       h++
       remaining = portions.reduce((a, n) => a + Math.max(0, n - each), 0)
@@ -741,6 +792,7 @@ function market() {
       packs += n
       fill()
       if (packs === trays * qty) {
+        if(k==='batch')smart=true
         report.topic='change'
         paid = true
         locked = true
@@ -1171,9 +1223,12 @@ else {
   if(params.get('test')==='1'&&params.get('advanced')==='1'){
     coins=300
     progress.forEach(p=>{p.count=10;p.stage=9})
+    tutor.step=3
+    tutor.learnedOn=today()
     refreshMap()
   }
   map()
+  maybeTutor()
   if(params.get('parents')==='1'&&checkpoint.allowReport)window.dispatchEvent(new Event('parents'))
   if(trial)handler('rooms')
   if(params.get('valley')==='1')challenge()
