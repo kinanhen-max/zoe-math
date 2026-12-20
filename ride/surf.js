@@ -333,7 +333,17 @@ function ocean({ play, water }) {
     }
     ride(n)
   }
-  return { setup, key }
+  function coach(text) {
+    if (!active || landed) return
+    assisted = true
+    hint++
+    const gap = pos - goal
+    const jump = gap < 0 ? 1 : gap >= 10 || gap > 5 && pos - 10 >= left && difficulty > 2 ? -10 : -1
+    label(text ? text + ' ' + guide() : guide())
+    $('#gate').hidden = false
+    $('#moves [data-hop="' + jump + '"]')?.classList.add('pulse')
+  }
+  return { setup, key, coach }
 }
 
 // Small procedural waves live behind the board. A jump leaves its own wake.
@@ -525,4 +535,5 @@ studio(surfer.querySelector('canvas'),'travel').set(window.parent.zoeGear || def
 surfer.insertAdjacentHTML('beforeend',petArt(window.parent.zoeGear?.pet))
 game.setup(window.parent.zoeIndex?.() || 0)
 window.steer = (k) => game.key({ key: k, preventDefault() {} })
+window.zoeGuide = (text) => game.coach(text)
 window.parent.zoeReady?.(window)

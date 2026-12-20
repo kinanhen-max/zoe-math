@@ -117,7 +117,12 @@ function mark(type='error',detail='',speech) {
 function guideMisses(){
   talk('react_two_misses')
   if(idx===0&&(tutor.step<3||needsRetention(tutor)))return startTutor()
-  say('בּוֹאִי נִפְתֹּר אֶת זֶה יַחַד, צַעַד אַחֲרֵי צַעַד.')
+  const line='בּוֹאִי נִפְתֹּר אֶת זֶה יַחַד, צַעַד אַחֲרֵי צַעַד.'
+  if(screen==='waves'){
+    $('iframe')?.contentWindow?.zoeGuide?.(line)
+    return
+  }
+  say(line)
   if(hints)say(hints[Math.min(h++,hints.length-1)])
 }
 function coachWin(assisted){
@@ -454,7 +459,7 @@ function openWorld(i) {
   variation = cycle ? (cycle*7+level*3)%97 : (progress[i].count - level) % 10
   if (!i) {
     if(tutor.step<3||needsRetention(tutor))return startTutor()
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=26"></iframe>')
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=27"></iframe>')
     queue = []
     $('iframe').focus()
     return
@@ -492,7 +497,8 @@ window.zoeReady = (child) => {
   queue = []
 }
 function say(t) {
-  $('#prompt').textContent = t
+  const el = $('#prompt')
+  if (el) el.textContent = t
 }
 function scene(q, content, guide) {
   view(
