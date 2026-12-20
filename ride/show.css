@@ -25,8 +25,8 @@ button {
   background: #0e2348f5;
   cursor: pointer;
   padding: 0.45em 0.9em;
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 48px;
+  min-width: 48px;
   border-radius: 18px;
   box-shadow: 0 4px 0 #0003;
   transition: filter 0.18s;
@@ -397,8 +397,15 @@ iframe {
   width: min(22vw, 27vh);
   transform: translateX(-50%);
   left: 10%;
-  transition: left 0.55s ease;
+  transition: left 0.68s cubic-bezier(.22,.7,.28,1);
   pointer-events: none;
+}
+#skater.rolling canvas {
+  animation: skatebob 0.68s cubic-bezier(.22,.7,.28,1);
+}
+@keyframes skatebob {
+  0%,100% { translate: 0 0; }
+  45% { translate: 0 -1.4dvh; }
 }
 #skater svg {
   transform: translateY(8%);
@@ -763,7 +770,7 @@ button:disabled{opacity:.55;cursor:default;filter:none}
 #items button.picked{background:linear-gradient(140deg,#684996,#443680);outline:3px solid #ffdc70}
 #items small{font-size:.84em}
 #swatches{display:flex;gap:.5vw;align-items:center;justify-content:center;min-height:46px;font-size:.86em}
-#swatches button{width:44px;height:44px;border-radius:50%;padding:4px;background:linear-gradient(120deg,var(--a) 50%,var(--b) 50%) content-box;border:2px solid transparent;box-shadow:none}
+#swatches button{width:48px;height:48px;border-radius:50%;padding:4px;background:linear-gradient(120deg,var(--a) 50%,var(--b) 50%) content-box;border:2px solid transparent;box-shadow:none}
 #swatches button[aria-pressed=true]{border-color:#fff}
 #rack p{min-height:1.7em;font-size:clamp(15px,1.25vw,20px);margin:.6vh 0}
 #buy{min-height:49px}
@@ -907,7 +914,7 @@ header button,#foot button,footer button,.actions button,#buy button,#rack nav b
  #items .product{height:43px}
  #swatches{flex-wrap:nowrap;justify-content:space-evenly}
  #swatches span{display:none}
- #swatches button{height:46px;width:46px}
+ #swatches button{height:48px;width:48px}
  #rack p{font-size:14px;line-height:1.45;margin:4px auto}
  #rack #items button span{max-width:100%;white-space:normal}
  #rack #items small{font-size:13px}
@@ -930,10 +937,10 @@ header button,#foot button,footer button,.actions button,#buy button,#rack nav b
 .mirror{position:relative}
 .mirror .petArt{position:absolute;bottom:15%;left:8%;width:22%;height:22%;object-fit:contain;pointer-events:none}
 #swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:min(100%,350px);margin:auto;min-height:0}
-#swatches button{height:44px;width:44px;min-width:44px}
+#swatches button{height:48px;width:48px;min-width:48px}
 #swatches span{grid-column:1/-1}
 #rack nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#rack nav button{min-height:44px}
+#rack nav button{min-height:48px}
 #rack #items{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(104px,14vh);min-height:0}
 #rack #items .product,#rack #items .petArt{height:5.5vh}
 #rack{max-height:94dvh;padding:1vh 1.3vw}
@@ -946,7 +953,7 @@ header button,#foot button,footer button,.actions button,#buy button,#rack nav b
 @media(max-width:960px),(max-aspect-ratio:4/5){
  .digits,#till:has(.digits) .digits{grid-template-columns:repeat(6,1fr);width:min(82vw,385px);max-width:85vw}
  .digits output{grid-column:1/-1;height:38px}
- .digits button{height:46px}
+ .digits button{height:48px}
  #rack #items{grid-auto-rows:90px}
  #rack{max-height:none;padding:8px}
  #rack nav button{font-size:15px}
@@ -962,7 +969,7 @@ header button,#foot button,footer button,.actions button,#buy button,#rack nav b
  .closet .mirror{height:170px}
  .closet main{overflow-y:auto}
 }
-#game .digits button{min-width:0;min-height:44px;width:100%;padding:0;font-size:20px}
+#game .digits button{min-width:0;min-height:48px;width:100%;padding:0;font-size:20px}
 #game .digits{grid-template-columns:minmax(55px,1.5fr) repeat(12,minmax(0,1fr))}
 #game #spares:has(.digits),#game .actions:has(.digits){max-width:100%;width:100%;justify-content:center}
 #game .counter:has(.digits){max-width:100%;min-width:0}
@@ -976,7 +983,7 @@ header button,#foot button,footer button,.actions button,#buy button,#rack nav b
  #rack #items button{line-height:1.2}
  #rack #items span{line-height:1.2}
  .closet .mirror{height:clamp(115px,calc(100dvh - 542px),250px)}
- #rack nav button{min-height:44px}
+ #rack nav button{min-height:48px}
  #rack #swatches{gap:1px}
  #rack #items{margin:4px 0}
  #rack p{margin:2px}
@@ -985,4 +992,16 @@ header button,#foot button,footer button,.actions button,#buy button,#rack nav b
 :is(.walker,.performer,.host,#skater) .petArt{position:absolute;width:30%;height:30%;left:2%;bottom:6%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 2px #45224088)}
 .host .petArt{width:43%;height:43%;left:-20%}
 #skater .petArt{left:5%;bottom:13%;top:auto}
+body.tutor main{display:flex;align-items:center;justify-content:center;padding:84px 12px 18px;width:100%}
+.tutor-card{width:min(640px,94vw);background:linear-gradient(150deg,#224779f2,#0d2044f2);border:2px solid #ffe08a;border-radius:28px;padding:clamp(14px,3vw,28px);text-align:center;box-shadow:0 16px 50px #04122688}
+.tutor-card h2{margin:0 0 8px;color:#ffe190;font-size:clamp(24px,4vw,36px)}
+.tutor-step{margin:0 0 6px;color:#9fffe9;font-size:.86em}
+.tutor-card .formula{font-size:clamp(32px,6vw,52px);margin:8px 0 12px}
+.tutor-card [role=status]{min-height:3.2em;line-height:1.45;color:#d7fff6}
+.tutor-work{display:flex;flex-direction:column;gap:8px;margin:10px 0;font-size:clamp(22px,4vw,32px)}
+.tutor-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
+.tutor-actions button,.tutor-card .digits button{min-width:48px;min-height:48px}
+.tutor-card .digits{display:grid;grid-template-columns:repeat(6,minmax(48px,1fr));gap:8px;max-width:420px;margin:12px auto 0}
+.tutor-card .digits output{grid-column:1/-1;border:2px dashed #80f5e4;border-radius:14px;padding:6px;font-size:1.4em}
+@media(prefers-reduced-motion:reduce){#skater.rolling canvas,.valley .rider.moving canvas{animation:none}}
 .walker .petArt{left:0}

@@ -19,7 +19,9 @@
 .valley .questKeys .gold{background:#71f6cd;box-shadow:0 4px #0a9c97}
 .valley .helps{margin-top:10px}
 .valley .helps button,.valley .adopt{background:#51398b}
-.valley .rider{position:absolute;bottom:23%;width:min(22vw,31dvh);transform:translateX(-50%);transition:left .35s ease;pointer-events:none;z-index:2}
+.valley .rider{position:absolute;bottom:23%;width:min(22vw,31dvh);transform:translateX(-50%);transition:left .58s cubic-bezier(.22,.7,.28,1);pointer-events:none;z-index:2}
+.valley .rider.moving canvas{animation:ridebob .58s cubic-bezier(.22,.7,.28,1)}
+@keyframes ridebob{0%,100%{translate:0 0}45%{translate:0 -1.6dvh}}
 .valley .rider canvas{width:100%;display:block;filter:drop-shadow(0 5px 5px #06043066)}
 .valley .rider.reverse canvas{transform:scaleX(-1)}
 .valley .rider .petArt{position:absolute;left:0;bottom:0;width:29%}
@@ -45,7 +47,7 @@
  .valley .spell p{margin:5px auto}
  .valley button{font-size:15px;margin:4px;padding:3px 6px}
  .valley .questKeys{gap:6px}
- .valley .questKeys button{font-size:20px;min-height:45px}
+ .valley .questKeys button{font-size:20px;min-height:48px}
  .valley .rider,.valley main:not(.gallop) .rider{width:min(34vw,22dvh)}
  .valley main:not(.gallop) .rider{margin-left:0}
  .valley .call{font-size:15px}

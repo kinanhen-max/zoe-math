@@ -1,4 +1,4 @@
-import {studio} from './studio.js?v=23'
+import {studio} from './studio.js?v=26'
 import {petArt} from './figure.js?v=22'
 
 const btn=(k,label,css='')=>`<button class="${css}" data-k="${k}">${label}</button>`
@@ -130,15 +130,20 @@ export function valley(main,gear,access){
   }
   function move(to){
     if(air)return
-    if(to!==x)who.gallop()
-    if(to!==x)rider.classList.toggle('reverse',to<x)
+    if(to!==x){
+      who.gallop()
+      rider.classList.add('moving')
+      rider.classList.toggle('reverse',to<x)
+      clearTimeout(move.timer)
+      move.timer=setTimeout(()=>rider.classList.remove('moving'),620)
+    }
     x=Math.max(12,Math.min(88,to));rider.style.left=x+'%'
   }
   async function jump(){
     if(air)return
     air=true
     const success=Math.abs(x-stops[star])<=7
-    const flight=rider.animate([{translate:'0 0'},{translate:'0 -22dvh',offset:.5},{translate:'0 0'}],{duration:660,easing:'ease-in-out'})
+    const flight=rider.animate([{translate:'0 0'},{translate:'0 -18dvh',offset:.46},{translate:'0 -4dvh',offset:.78},{translate:'0 0'}],{duration:780,easing:'cubic-bezier(.22,.7,.28,1)'})
     await new Promise(r=>setTimeout(r,320))
     if(!rider.isConnected)return
     if(success){burst(rider);$('.catch').hidden=true}

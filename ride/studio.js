@@ -375,9 +375,9 @@ export function studio(canvas,pose='closet'){
      beat=Math.sin((phase-1850)*Math.PI/260)
      lean=still?0:pulse(6250,2200)*Math.sin((phase-6250)*Math.PI/1100)
      headAngle=-.085*wave+.17*lean
-     stride=walking&&!still?Math.sin(time/67):0
-     canter=!still&&time<gallopUntil?Math.sin(time/62):0
-     const active=canter!==0||wave>0||lean!==0||walking!==0
+     stride=walking&&!still?Math.sin(time/78):pose==='travel'&&g?.board>=15&&g.board<=19&&!still?Math.sin(time/92)*.55:0
+     canter=!still&&time<gallopUntil?Math.sin(time/78):0
+     const active=canter!==0||wave>0||lean!==0||walking!==0||stride!==0
      if(dirty||spinning||closed!==blink||active||gesturing){
        angle+=drag===null?(target-angle)*.2:target-angle
        if(Math.abs(target-angle)<.001)angle=target
@@ -396,5 +396,5 @@ export function studio(canvas,pose='closet'){
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>drag=null
  }
  requestAnimationFrame(tick)
- return {gallop(){gallopUntil=performance.now()+405},walk(dir){walking=dir;target=dir?dir*1.18:.25;dirty=true},set(outfit){g=outfit;dirty=false;draw()},turn(s){target+=s*Math.PI/4},spin(){if(!still)target+=Math.PI*2}}
+ return {gallop(){gallopUntil=performance.now()+640},walk(dir){walking=dir;target=dir?dir*1.18:.25;dirty=true},set(outfit){g=outfit;dirty=false;draw()},turn(s){target+=s*Math.PI/4},spin(){if(!still)target+=Math.PI*2}}
 }

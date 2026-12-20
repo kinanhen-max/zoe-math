@@ -863,6 +863,8 @@ export function focus(id, H, v) {
     a = 100 * (2 + (seed % 7)) + 10 * (Math.floor(seed / 7) % 10) + ones
     b = (H ? 100 : 0) + 10 * (1 + (Math.floor(seed / 13) % 8)) + borrow
   }
+  // The live ride tutor in tutor.js now teaches rounding subtraction.
+  // This transfer item stays only for the older practice.html path.
   if (id === 34)
     return [
       num(

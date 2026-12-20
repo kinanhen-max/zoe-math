@@ -1,5 +1,5 @@
 import {actor,defaultLook,petArt} from './figure.js?v=22'
-import {studio} from './studio.js?v=23'
+import {studio} from './studio.js?v=26'
 // The water is a number line. The board moves in whole tens or single units.
 // A safe landing is determined by the arithmetic, independent of the route.
 function ocean({ play, water }) {
@@ -20,7 +20,9 @@ function ocean({ play, water }) {
     hint,
     trail,
     active = false,
-    turn = 0
+    turn = 0,
+    ones = 0,
+    nudged = false
   const body = document.body
   const pct = (x) => 12 + (76 * (x - left)) / (right - left)
   const moveTo = (x) => ($('#boat').style.left = pct(x) + '%')
@@ -45,17 +47,19 @@ function ocean({ play, water }) {
     landed = false
     hint = 0
     assisted = false
+    ones = 0
+    nudged = false
     active = true
     body.classList.add('surf')
     const count = window.parent.zoeCount?.() ?? run * 10 + round
     difficulty = window.parent.zoeStage?.() ?? round
     ;[start, distance] = route[difficulty]
     start += (count - difficulty) % 10
-    const cycle=Math.floor(count/10)
+    const cycle=window.parent.zoeCycle?.() ?? Math.floor(count/10)
     if(cycle){
-      difficulty=9
-      start=[622,423,534,651,733,834,932,721,812,941][round]+Math.min(5,cycle-1)*100+(cycle-1)%9
-      distance=[39,48,38,53,46,57,36,47,55,63][round]+Math.min(20,(cycle-1)*10)
+      difficulty=Math.min(9, window.parent.zoeStage?.() ?? difficulty)
+      start=[622,423,534,651,733,834,932,721,812,941][difficulty]+Math.min(5,cycle-1)*100+(cycle-1)%9
+      distance=[39,48,38,53,46,57,36,47,55,63][difficulty]+Math.min(20,(cycle-1)*10)
     }
     goal = start - distance
     window.parent.zoeStart?.(start,distance)
@@ -175,6 +179,10 @@ function ocean({ play, water }) {
       trail.length - 1 >
       Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
     window.parent.zoeTrail?.(trail,detour)
+    const efficient =
+      trail.length - 1 ===
+      Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
+    if (efficient && !assisted) window.parent.zoeCoach?.('strategy')
     const reward=window.parent.zoeWave?.(round, assisted || detour)
     field.dataset.win = 'yes'
     water.celebrate()
@@ -203,9 +211,6 @@ function ocean({ play, water }) {
           : 'עוֹד סִבּוּב ↻'
         : 'לַגַּל הַבָּא ←'
     if (round === 9) label('סִיַּמְתְּ אֶת הַמֵּרוֹץ! עָבַרְתְּ בְּכָל עֲשֶׂרֶת הַשְּׁעָרִים!')
-    const efficient =
-      trail.length - 1 ===
-      Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
     if (efficient && !assisted && round > 0) water.celebrate(7)
     if (!efficient && round > 0 && distance % 10 > 5 && back === 0)
       label(
@@ -230,6 +235,8 @@ function ocean({ play, water }) {
       token = turn
     pos += n
     trail.push(pos)
+    if (Math.abs(n)===1) ones++
+    else ones=0
 
     $('#boat').className = n < 0 ? 'facingLeft' : ''
     const big = Math.abs(n) === 10,
@@ -258,6 +265,13 @@ function ocean({ play, water }) {
       if (pos === goal) victory()
       else {
         buttons()
+        if (pos < goal) {
+          assisted = true
+          window.parent.zoeAssist?.('error','back')
+        } else if (!nudged && ones>=3 && pos-goal>=10) {
+          nudged = true
+          window.parent.zoeCoach?.('count_ones')
+        }
         if (difficulty < 5 || hint) label(guide())
         else if (Math.abs(goal - pos) <= 3)
           label(pos < goal ? 'קְצָת יָמִינָה…' : 'קְצָת שְׂמֹאלָה…')
@@ -319,7 +333,17 @@ function ocean({ play, water }) {
     }
     ride(n)
   }
-  return { setup, key }
+  function coach(text) {
+    if (!active || landed) return
+    assisted = true
+    hint++
+    const gap = pos - goal
+    const jump = gap < 0 ? 1 : gap >= 10 || gap > 5 && pos - 10 >= left && difficulty > 2 ? -10 : -1
+    label(text ? text + ' ' + guide() : guide())
+    $('#gate').hidden = false
+    $('#moves [data-hop="' + jump + '"]')?.classList.add('pulse')
+  }
+  return { setup, key, coach }
 }
 
 // Small procedural waves live behind the board. A jump leaves its own wake.
@@ -511,4 +535,5 @@ studio(surfer.querySelector('canvas'),'travel').set(window.parent.zoeGear || def
 surfer.insertAdjacentHTML('beforeend',petArt(window.parent.zoeGear?.pet))
 game.setup(window.parent.zoeIndex?.() || 0)
 window.steer = (k) => game.key({ key: k, preventDefault() {} })
+window.zoeGuide = (text) => game.coach(text)
 window.parent.zoeReady?.(window)

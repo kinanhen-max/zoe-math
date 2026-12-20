@@ -1,6 +1,6 @@
 // A private per-family key is only transferred in a link fragment.
 // Firestore receives an opaque field name and an authenticated ciphertext.
-const root='zoe-math.ride.1', family=root+'.family'
+const root='zoe-math.ride.1', family=root+'.family', player=root+'.player'
 const endpoint='https://firestore.googleapis.com/v1/projects/zoe-math/databases/(default)/documents/saves/zoe'
 const bytes=new TextEncoder()
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')
@@ -86,8 +86,10 @@ export async function choose(validate){
  const incoming=location.hash.match(/^#family=([0-9a-f]{32})(?:\.[A-Za-z0-9_-]+)?$/)?.[1]
  const portable=incoming&&location.hash.split('.')[1]
  const guest={guest:true}
- const entry=await promptBox('מִי מְשַׂחֶקֶת?','הַמּוֹפָע שֶׁל זוֹאִי', [['זוֹאִי',1],['אוֹרַחַת · בְּלִי שְׁמִירָה',0]])
- if(!entry){install(guest);return guest}
+ const remembered=incoming?null:read(player)
+ let entry=incoming||remembered==='zoe'?1:remembered==='guest'?0:await promptBox('מִי מְשַׂחֶקֶת?','הַמּוֹפָע שֶׁל זוֹאִי', [['זוֹאִי',1],['אוֹרַחַת · בְּלִי שְׁמִירָה',0]])
+ if(!entry){localStorage.setItem(player,'guest');install(guest);return guest}
+ localStorage.setItem(player,'zoe')
  try{
  const original=read(root),oldKey=read(family)
  let raw=validate(original)?original:read(root+'.backup')
@@ -183,12 +185,17 @@ function install(session){
  b.id='family';b.textContent='אוֹרַחַת · הַחְלָפָה'
  document.querySelector('header').append(b)
  b.onclick=async()=>{
-  if(session.guest)return location.reload()
-  const list=[['דּוּחַ הוֹרִים',4],['חֲזָרָה לַמִּשְׂחָק',0],['הַחְלָפָה אוֹ סִנְכְרוּן מֵחָדָשׁ',1]]
+  if(session.guest){
+   const pick=await promptBox('אוֹרַחַת','אֶפְשָׁר לְהַחְלִיף שַׂחְקָנִית בְּכָל רֶגַע.',[['הַמְשִׁיכִי כְּאוֹרַחַת',0],['זוֹאִי',1]])
+   localStorage.setItem(player,pick?'zoe':'guest')
+   return location.reload()
+  }
+  const list=[['דּוּחַ הוֹרִים',4],['חֲזָרָה לַמִּשְׂחָק',0],['הַחְלָפַת שַׂחְקָנִית',5],['הַחְלָפָה אוֹ סִנְכְרוּן מֵחָדָשׁ',1]]
   if(session.status==='נִשְׁמַר בֶּעָנָן')list.unshift(['הַעְתָּקַת קִשּׁוּר מִשְׁפַּחְתִּי',2])
   else if(read(root))list.unshift(['הַעְתָּקַת גִּבּוּי לְמַכְשִׁיר אַחֵר',3])
   const a=await promptBox('זוֹאִי · '+session.status,'רַק לַמִּשְׁפָּחָה. כָּל מִי שֶׁיֵּשׁ לוֹ קִשּׁוּר יוּכַל לְשַׂחֵק וּלְשַׁנּוֹת אֶת הַשְּׁמִירָה.',list)
   if(a===4)window.dispatchEvent(new Event('parents'))
+  if(a===5){localStorage.removeItem(player);location.reload()}
   if(a===1)location.reload()
   if(a===2||a===3){
    const url=session.link()+(a===3?'.'+await session.snapshot():'')
