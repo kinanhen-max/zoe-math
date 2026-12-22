@@ -16,9 +16,9 @@ const keys=()=>'<div class="digits" dir="ltr"><output>?</output>'+[1,2,3,4,5,6,7
 
 export function openTutor(main,tutor,save,done){
  const retention=needsRetention(tutor)
- let phase=retention?'retention':tutor.step>=3?'solo':tutor.step===2?'guided':tutor.step===1?'guided':'model'
+ let phase=retention?'retention':tutor.step>=3?'solo':tutor.step===2?'solo':tutor.step===1?'guided':'model'
  if(!retention&&tutor.step>=3){done();return}
- let part=0,input='',locked=false
+ let part=0,input='',locked=false,helped=false,midway=false
  const box=()=>main.querySelector('#tutor')
  function paint(html){
   stopTalk()
@@ -35,7 +35,7 @@ export function openTutor(main,tutor,save,done){
  function showGuided(){
   const p=problems.guided
   input=''
-  paint('<p class="tutor-step">שָׁלָב 2 מִתּוֹךְ 4 · יַחַד</p><h2>עַכְשָׁיו אַתְּ וַאֲנִי</h2><div class="formula" dir="ltr">'+p.x+' − '+p.y+'</div><p role="status"></p><div class="tutor-work" dir="ltr"></div><div class="tutor-actions">'+btn('n20','20')+btn('n30','30','gold')+btn('n40','40')+'</div>')
+  paint('<p class="tutor-step">שָׁלָב 2 מִתּוֹךְ 4 · יַחַד</p><h2>עַכְשָׁיו אַתְּ וַאֲנִי</h2><div class="formula" dir="ltr">'+p.x+' − '+p.y+'</div><p role="status"></p><div class="tutor-work" dir="ltr"></div><div class="tutor-actions">'+btn('n20','20')+btn('n30','30')+btn('n40','40')+'</div>')
   hear('tutor_guided_start','עַכְשָׁיו אַתְּ וַאֲנִי יַחַד. אֵיזֶה מִסְפָּר עָגֹל קָרוֹב לְ־29?')
  }
  function showSolo(){
@@ -123,7 +123,7 @@ export function openTutor(main,tutor,save,done){
        box().insertAdjacentHTML('beforeend','<div class="tutor-actions">'+btn('next','לַשָּׁלָב הַבָּא','gold')+'</div>')
        return
       }
-      input='';say('נַסִּי שׁוּב. בִּדְקִי אֶת הַחֶשְׁבּוֹן לְאַט.')
+      input='';say(part===1?'נֵרֵד בַּעֲשָׂרוֹת. ⁦512 → 502 → 492⁩. עוֹד 10 פָּחוֹת, לְאָן נַגִּיעַ?':'מִ־29 עַד 30, כַּמָּה חָסֵר?')
      }
      draw()
     }
@@ -140,31 +140,48 @@ export function openTutor(main,tutor,save,done){
      return
     }
     if(k==='done')return done('retention')
+    if(part===4)return
     if(typeof k!=='string'||!k.startsWith('d'))return
     const v=k.slice(1)
     if(v==='del')input=input.slice(0,-1)
     if(/^\d$/.test(v)&&input.length<4)input=String(Number(input+v))
     if(v==='go'&&input){
+     if(midway){
+      if(+input===p.mid){
+       midway=false
+       box().querySelector('.formula').textContent=p.mid+' + 1 = ?'
+       say('הוֹרַדְנוּ אֶחָד יוֹתֵר מִדַּי. הַחֲזִירִי אוֹתוֹ.')
+      }else{
+       say('נֵרֵד בַּעֲשָׂרוֹת. ⁦'+Array.from({length:p.n/10},(_,i)=>p.x-10*i).join(' → ')+' → ?⁩')
+      }
+      input='';draw();return
+     }
      if(+input===p.a){
+      box().querySelector('.formula').textContent=p.x+' − '+p.y+' = '+p.a
       if(phase==='solo'){
-       hear('tutor_solo_success','מְעֻלֶּה, זוֹאִי! פָּתַרְתְּ לְבַד עִם הַטְּרִיק שֶׁל הָעִגּוּל.')
+       part=4
        afterSolo()
        return
       }
-      tutor.retention={date:today(),ok:true,helped:false}
+      tutor.retention={date:today(),ok:!helped,helped}
       save()
-      hear('tutor_retention_success','וָאוּ, אַתְּ זוֹכֶרֶת אֶת הַטְּרִיק! זֶה אוֹמֵר שֶׁלָּמַדְתְּ אוֹתוֹ בֶּאֱמֶת.')
+      if(helped)say('כָּל הַכָּבוֹד! עִגַּלְתְּ וְתִקַּנְתְּ.')
+      else hear('tutor_retention_success','וָאוּ, אַתְּ זוֹכֶרֶת אֶת הַטְּרִיק! זֶה אוֹמֵר שֶׁלָּמַדְתְּ אוֹתוֹ בֶּאֱמֶת.')
       box().querySelector('.digits')?.remove()
       box().insertAdjacentHTML('beforeend','<div class="tutor-actions">'+btn('done','לַמַּפָּה','gold')+'</div>')
       locked=true
       return
      }
-     if(phase==='retention'){
-      tutor.retention={date:today(),ok:false,helped:false}
-      save()
+     if(helped){
+      say('הִתְחִילִי בְּ־'+p.mid+' וְהִתְקַדְּמִי צַעַד אֶחָד.')
+     }else{
+      helped=true
+      midway=true
+      box().querySelector('.formula').textContent=p.x+' − '+p.n+' = ?'
+      say('נְעַגֵּל אֶת '+p.y+' לְ־'+p.n+'. כַּמָּה נִשְׁאַר?')
+      if(retention){tutor.retention={date:today(),ok:false,helped:true};save()}
      }
      input=''
-     say(phase==='retention'?'נַסִּי שׁוּב לְבַד. 39 זֶה כִּמְעַט 40.':'לֹא נוֹרָא. 29 זֶה כִּמְעַט 30. נַסִּי שׁוּב.')
     }
     draw()
     return

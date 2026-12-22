@@ -1,7 +1,7 @@
 import {talk,stopTalk,configure} from './teacher.js?v=26'
 const subjects=['חיסור בקפיצות','זיהוי הפרש קבוע','חלוקה שווה','כפל ועודף','מסלול והיקף','סדרות וכפל','קריאת תווים ומרווחים']
 const advice=['נסו 73 פחות 19. בקשו ממנה להסביר למה מחזירים אחד אחרי שהורדנו 20.','כסו את המספר הבא. בקשו ממנה למצוא את ההפרש ולבדוק אותו שוב בין שני מספרים אחרים.','חלקו 24 חפצים ל־4 קבוצות. התחילו בחמישה לכל קבוצה ובדקו מה נותר.','המחיר 37 והשטר 50. בקשו ממנה להגיע קודם ל־40 ואז ל־50 ולחבר את הקפיצות.','ציירו מלבן. ספרו את הצעדים סביבו ובדקו אילו צלעות שוות.','בצעו רצף של שלושה צעדים ארבע פעמים. בקשו ממנה לנבא מראש כמה צעדים יהיו.','מצאו שני קלידים סמוכים. ספרו מעברים, כולל הקלידים השחורים, בלי לספור את קליד ההתחלה.']
-const clean=r=>!r.h&&!r.e&&!r.prior
+const clean=r=>(!r.practice||r.aim==="hit")&&!r.h&&!r.e&&!r.prior
 export function track(saved,save,summary){
  const rows=Array.isArray(saved?.recent)?saved.recent.slice(-70):[]
  let current,last,topic
@@ -72,6 +72,8 @@ export function track(saved,save,summary){
    const done=list.filter(r=>r.done)
    el(body,'p',list.length?done.length+' הושלמו · '+done.filter(clean).length+' בלי רמז או טעות · '+list.reduce((a,r)=>a+r.e,0)+' טעויות · '+list.reduce((a,r)=>a+r.h,0)+' רמזים':'עדיין אין פירוט לתקופה הזאת.')
    el(body,'small','הפסקה של חצי שעה מתחילה משחק חדש. דרך ארוכה בגלים אינה נספרת כטעות.')
+   const attempts=done.filter(r=>r.w===0&&r.aim)
+   if(attempts.length)el(body,'p','מֵרוֹץ הַגַּלִּים · חישבה את הנחיתה בניסיון הראשון בלי עזרה ב־'+attempts.filter(r=>r.aim==='hit'&&clean(r)).length+' מתוך '+attempts.length+' הזדמנויות. בשאר הפעמים נעזרה בקפיצות או ברמז.')
    let focus,most=0
    subjects.forEach((name,i)=>{
     const all=rows.filter(r=>r.w===i&&r.done)
@@ -82,7 +84,7 @@ export function track(saved,save,summary){
      trend=' · לבד בחמש הקודמות '+num(all.slice(-10,-5))+' ובאחרונות '+num(all.slice(-5))
     }
     el(body,'div',name+' · '+counts[i]+' בסך הכול'+(set.length?' · בתקופה '+set.filter(clean).length+' מתוך '+set.length+' לבד':'')+trend)
-    const missed=set.filter(r=>!clean(r)).length
+    const missed=set.filter(r=>(!r.practice||r.practice.solo)&&!clean(r)).length
     if(missed>most){most=missed;focus=i}
    })
    if(most)el(body,'p','כדאי לתרגל יחד · '+advice[focus])
@@ -90,7 +92,7 @@ export function track(saved,save,summary){
    for(const r of [...list].reverse()){
     const card=el(body,'article','')
     el(card,'b',subjects[r.w]+' · סיבוב '+(Math.floor(r.n/10)+1)+' · משימה '+(r.n%10+1))
-    el(card,'div',new Date(r.t).toLocaleString('he-IL')+' · '+Math.round(r.ms/1000)+' שנ׳ · '+(!r.done?'טרם הושלמה':clean(r)?'לבד':'עם עזרה או תיקון')+' · טעויות '+r.e+' · רמזים '+r.h)
+    el(card,'div',new Date(r.t).toLocaleString('he-IL')+' · '+Math.round(r.ms/1000)+' שנ׳ · '+(!r.done?'טרם הושלמה':clean(r)?'לבד':r.practice&&!r.practice.solo?'הדגמה עם חד הקרן':'עם עזרה או תיקון')+' · טעויות '+r.e+' · רמזים '+r.h)
     el(card,'div',r.q).dir='auto'
     if(r.log.length)el(card,'small',r.log.join(' · ')).dir='auto'
     if(r.long)el(card,'div','מסלול ארוך מהדרך הקצרה')

@@ -1,3 +1,4 @@
+import {classroom} from './mentor.js?v=28'
 import {actor,defaultLook,petArt} from './figure.js?v=22'
 import {studio} from './studio.js?v=26'
 // The water is a number line. The board moves in whole tens or single units.
@@ -27,19 +28,83 @@ function ocean({ play, water }) {
   const pct = (x) => 12 + (76 * (x - left)) / (right - left)
   const moveTo = (x) => ($('#boat').style.left = pct(x) + '%')
   const label = (s) => ($('#guide').textContent = s)
-  const route = [
-    [24, 11],
-    [35, 12],
-    [36, 13],
-    [42, 19],
-    [54, 18],
-    [63, 21],
-    [73, 28],
-    [84, 37],
-    [123, 18],
-    [134, 28],
-  ]
-  let difficulty = 0
+  const room=classroom(field,play)
+  const route=Array.from({length:10})
+  let difficulty=9, aiming=false, glide=false, digits='', practice=null
+  function nextWave() {
+    const {skill=0,hits=0,guided=true,turn=0}=window.parent.zoePractice?.()||{}
+    const ones=[4,7,3,6,8,5,9,2][turn%8]
+    const extra=turn%2
+    ;[start,distance]=[
+      [10+ones,10],
+      [20+ones,11+extra],
+      [30+ones,21+extra],
+      [40+ones,19],
+      [50+ones,extra?28:18],
+      [70+ones,extra?32:41],
+      [110+ones,extra?29:19],
+      [120+((turn*7)%37)*10+ones,[39,48,32,29,41][turn%5]]
+    ][skill]
+    aiming=!guided
+    practice={skill,hits,turn,solo:aiming,hit:false}
+  }
+  function sail(){
+    glide=true
+    $('#waterHint').hidden=true
+    $('#moves').style.visibility='hidden'
+    label(practice.hit?'דִּיַּקְתְּ! בּוֹאִי נִרְאֶה אֶת הַקְּפִיצוֹת.':'נִגְלֹשׁ בַּדֶּרֶךְ שֶׁבָּנִית!')
+    ride(nextJump())
+  }
+  function teach(){
+    room.start(start,distance,practice.turn,sail,()=>{
+      assisted=true
+      window.parent.zoeAssist?.('hint',distance===19?'round':'ten')
+    })
+  }
+  function explain(){
+    const tens=Math.round(distance/10)*10
+    return distance>tens
+      ? 'נְפָרֵק אֶת '+distance+' לְ־'+tens+' וְעוֹד '+(distance-tens)+'. הַתְחִילִי בְּקְפִיצוֹת שֶׁל 10.'
+      : 'בִּמְקוֹם '+distance+' נוֹרִיד '+tens+'. אַחַר כָּךְ נַחְזִיר '+(tens-distance)+'.'
+  }
+  function showAim(){
+    $('#gate').hidden=true
+    $('#rail').classList.add('predict')
+    $('#task').textContent=start+' − '+distance+' = '+(digits||'?')
+    label('אֵיפֹה תִּנְחֲתִי? הַקִּישִׁי מִסְפָּר וְלַחֲצִי עַל ✓.')
+    $('#moves').classList.add('aim')
+    $('#moves').innerHTML=[1,2,3,4,5,6,7,8,9,0,'Backspace','Enter'].map(k=>
+      '<button data-aim="'+k+'">'+(k==='Enter'?'✓':k==='Backspace'?'⌫':k)+'</button>').join('')
+  }
+  function steerMode(){
+    aiming=false
+    $('#rail').classList.remove('predict')
+    $('#moves').classList.remove('aim')
+    $('#gate').hidden=false
+    $('#task').textContent=start+' − '+distance
+    buttons()
+  }
+  function nextJump(){
+    const gap=pos-goal
+    return gap<0?1:gap>5&&pos-10>=left?-10:-1
+  }
+  function aim(k){
+    if(k==='Backspace')digits=digits.slice(0,-1)
+    if(/^[0-9]$/.test(k)&&digits.length<3)digits+=k
+    $('#task').textContent=start+' − '+distance+' = '+(digits||'?')
+    if(k!=='Enter'||!digits)return
+    steerMode()
+    if(Number(digits)===goal){
+      practice.hit=true
+      window.parent.zoeAim?.('hit')
+      sail()
+    }else{
+      assisted=true
+      window.parent.zoeAim?.('retry')
+      window.parent.zoeAssist?.('error','ten',digits)
+      teach()
+    }
+  }
   function setup(i = 0) {
     round = i
     turn++
@@ -51,18 +116,15 @@ function ocean({ play, water }) {
     nudged = false
     active = true
     body.classList.add('surf')
-    const count = window.parent.zoeCount?.() ?? run * 10 + round
-    difficulty = window.parent.zoeStage?.() ?? round
-    ;[start, distance] = route[difficulty]
-    start += (count - difficulty) % 10
-    const cycle=window.parent.zoeCycle?.() ?? Math.floor(count/10)
-    if(cycle){
-      difficulty=Math.min(9, window.parent.zoeStage?.() ?? difficulty)
-      start=[622,423,534,651,733,834,932,721,812,941][difficulty]+Math.min(5,cycle-1)*100+(cycle-1)%9
-      distance=[39,48,38,53,46,57,36,47,55,63][difficulty]+Math.min(20,(cycle-1)*10)
-    }
+    practice=null
+    glide=aiming=false
+    digits=''
+    $('#moves').style.visibility=''
+    $('#rail').classList.remove('predict')
+    $('#moves').classList.remove('aim')
+    nextWave()
     goal = start - distance
-    window.parent.zoeStart?.(start,distance)
+    window.parent.zoeStart?.(start,distance,practice)
     pos = start
     trail = [pos]
     left = start - Math.ceil(distance / 10) * 10
@@ -104,21 +166,8 @@ function ocean({ play, water }) {
     $('#launch').hidden = true
     $('#trail').replaceChildren()
     buttons()
-    const near=Math.round(distance/10)*10
-    label(cycle?(distance>near?'הוֹרִידִי '+near+' וְאָז עוֹד '+(distance-near)+'.':'קַל יוֹתֵר לְהוֹרִיד '+near+'. כַּמָּה תַּחְזִירִי יָמִינָה?'):
-      [
-        'כְּדֵי לְהוֹרִיד 11, הוֹרִידִי קֹדֶם 10 בַּחֵץ שְׂמֹאלָה.',
-        'נְפָרֵק אֶת 12 לְ־10 וְעוֹד 2. הַתְחִילִי בְּ־10.',
-        'אֵיךְ תְּפָרְקִי אֶת 13 לַעֲשָׂרָה וְלִיחִידוֹת?',
-        '19 קָרוֹב לְ־20. גִּלְשִׁי שְׁתֵּי קְפִיצוֹת שֶׁל 10.',
-        'נַסִּי לְהוֹרִיד 20 וּלְתַקֵּן.',
-        'מִצְאִי אֶת הַדֶּרֶךְ הַקְּצָרָה לַשַּׁעַר.',
-        'חַפְּשִׂי עֲשָׂרָה קְרוֹבָה וְתַקְּנִי.',
-        'נַסִּי לְהַגִּיעַ בְּכַמָּה שֶׁפָּחוֹת קְפִיצוֹת.',
-        'גַּם בְּמִסְפָּר גָּדוֹל אֶפְשָׁר לְעַגֵּל.',
-        'גִּלְשִׁי בֵּין הַמְּצוֹפִים בַּדֶּרֶךְ שֶׁבָּחַרְתְּ.',
-      ][difficulty],
-    )
+    if(aiming)return showAim()
+    teach()
   }
   function buttons() {
     const moves =
@@ -148,13 +197,16 @@ function ocean({ play, water }) {
   }
   function guide() {
     const gap = Math.abs(goal - pos)
+    if(pos<goal)return 'הוֹרַדְתְּ '+(start-pos)+' בִּמְקוֹם '+distance+'. הַחֲזִירִי '+gap+' יָמִינָה.'
+    if(practice&&gap<10&&gap>5&&pos-10>=left)return 'נִשְׁאֲרוּ '+gap+'. נוֹרִיד 10 וְנַחֲזִיר '+(10-gap)+'.'
+    if(practice&&gap===1)return 'נִשְׁאַר עוֹד צַעַד אֶחָד שְׂמֹאלָה.'
+    if(practice&&gap<6)return 'הוֹרַדְתְּ '+(start-pos)+'. נִשְׁאֲרוּ עוֹד '+gap+' שְׂמֹאלָה.'
     if (difficulty === 0 && gap === 1)
       return 'הוֹרַדְתְּ 10. עַכְשָׁיו הוֹרִידִי עוֹד 1 בַּחֵץ לְמַטָּה.'
     if (difficulty === 1 && pos === start - 10)
       return 'הוֹרַדְתְּ 10. נִשְׁאֲרוּ עוֹד שְׁנֵי צְעָדִים שְׂמֹאלָה.'
     if (difficulty === 3 && gap === 9)
       return distance + ' קָרוֹב לְ־' + (distance + 1) + '. נִקְפֹּץ עוֹד 10 וְאָז נְתַקֵּן.'
-    if (pos < goal) return 'עָבַרְתְּ אֶת הַשַּׁעַר! חִזְרִי יָמִינָה בִּצְעָדִים קְטַנִּים.'
     if (gap >= 10) return 'הַמְשִׁיכִי עַל גַּל שֶׁל 10.'
     if (pos - 10 >= left && gap > 5) return 'גַּל גָּדוֹל וְתִקּוּן, אוֹ צְעָדִים קְטַנִּים?'
     return 'כִּמְעַט שָׁם! גִּלְשִׁי בִּצְעָדִים קְטַנִּים.'
@@ -175,6 +227,7 @@ function ocean({ play, water }) {
   }
   function victory() {
     landed = true
+    $('#moves').style.visibility=''
     const detour =
       trail.length - 1 >
       Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
@@ -182,7 +235,7 @@ function ocean({ play, water }) {
     const efficient =
       trail.length - 1 ===
       Math.floor(distance / 10) + Math.min(distance % 10, 11 - (distance % 10))
-    if (efficient && !assisted) window.parent.zoeCoach?.('strategy')
+    if (efficient && !assisted && practice.hit) window.parent.zoeCoach?.('strategy')
     const reward=window.parent.zoeWave?.(round, assisted || detour)
     field.dataset.win = 'yes'
     water.celebrate()
@@ -218,6 +271,8 @@ function ocean({ play, water }) {
           (distance + 10 - (distance % 10)) +
           ' וּלְתַקֵּן.',
       )
+    if(glide&&practice.hit)label('חִשַּׁבְתְּ אֶת הַנְּחִיתָה מֵרֹאשׁ! '+(back?'הוֹרַדְנוּ '+(distance+back)+' וְהֶחְזַרְנוּ '+back+'.':'הוֹרַדְנוּ '+(distance-distance%10)+' וְאָז עוֹד '+distance%10+'.'))
+    if(distance===10)label(practice.hit?'מָצָאת לְבַד! הָעֲשָׂרָה יָרְדָה וְהַיְּחִידוֹת נִשְׁאֲרוּ.':'יָצַרְתְּ עֲשָׂרָה וְהוֹרַדְתְּ אוֹתָהּ בִּקְפִיצָה אַחַת!')
     if(reward)$('#task').title=reward
     play('landing')
   }
@@ -265,14 +320,17 @@ function ocean({ play, water }) {
       if (pos === goal) victory()
       else {
         buttons()
-        if (pos < goal) {
-          assisted = true
-          window.parent.zoeAssist?.('error','back')
-        } else if (!nudged && ones>=3 && pos-goal>=10) {
+        if(glide){
+          label(guide())
+          splash()
+          ride(nextJump())
+          return
+        }
+        if (!nudged && ones>=3 && pos-goal>=10) {
           nudged = true
           window.parent.zoeCoach?.('count_ones')
         }
-        if (difficulty < 5 || hint) label(guide())
+        if (practice || pos<goal || difficulty < 5 || hint) label(guide())
         else if (Math.abs(goal - pos) <= 3)
           label(pos < goal ? 'קְצָת יָמִינָה…' : 'קְצָת שְׂמֹאלָה…')
         else label('גָּלַשְׁתְּ ' + (start - pos) + ' צְעָדִים שְׂמֹאלָה. הַמְשִׁיכִי לַשַּׁעַר.')
@@ -280,16 +338,21 @@ function ocean({ play, water }) {
       splash()
     }, time)
   }
-  $('#moves').onclick = (e) =>
-    ride(Number(e.target.closest('[data-hop]')?.dataset.hop))
+  $('#moves').onclick = (e) => {
+    const button=e.target.closest('button')
+    if(!button||locked||landed||glide)return
+    if(aiming)aim(button.dataset.aim)
+    else ride(Number(button.dataset.hop))
+  }
   $('#waterHint').onclick = () => {
-    if (locked || landed) return
+    if (locked || landed || glide) return
+    if(aiming){window.parent.zoeAim?.('help');steerMode();assisted=true;window.parent.zoeAssist?.('hint','ten');return teach()}
     assisted = true
     const gap=pos-goal
     const jump=gap<0?1:gap>=10||gap>5&&pos-10>=left&&difficulty>2?-10:-1
     const near=pos===start&&distance===39
     window.parent.zoeAssist?.('hint',near?'near':gap<0?'back':jump===-1?'small':gap<10?'round':'ten')
-    label(near?'⁦39 = 40 − 1⁩ · הוֹרִידִי 40 וְהַחֲזִירִי 1.':guide())
+    label(practice&&pos===start?explain():near?'⁦39 = 40 − 1⁩ · הוֹרִידִי 40 וְהַחֲזִירִי 1.':guide())
     hint++
     $('#gate').hidden=false
     $('#moves [data-hop="'+jump+'"]')?.classList.add('pulse')
@@ -305,6 +368,14 @@ function ocean({ play, water }) {
     } else setup(round + 1)
   }
   function key(e) {
+    if(room.key(e.key)){e.preventDefault();return}
+    if(glide&&!landed)return
+    if(aiming&&e.key!=='ArrowUp'){
+      e.preventDefault()
+      if(e.key.startsWith('Arrow'))$('#waterHint').click()
+      else aim(e.key)
+      return
+    }
     if (e.key === 'ArrowUp' && !landed) {
       e.preventDefault()
       $('#waterHint').click()
@@ -526,7 +597,7 @@ document.onkeydown = (e) => {
     return
   }
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
-  if (e.key === 'Enter' && document.activeElement.tagName === 'BUTTON') return
+  if (e.key === 'Enter' && document.activeElement.tagName === 'BUTTON' && !document.activeElement.hasAttribute('data-aim')) return
   game.key(e)
 }
 const surfer=document.querySelector('#surfer')

@@ -1,4 +1,4 @@
-import {track} from './parents.js?v=26'
+import {track} from './parents.js?v=28'
 import {valley} from './valley.js?v=26'
 import {rooms, entrance} from './rooms.js?v=23'
 import {storage} from './save.js?v=26'
@@ -6,7 +6,7 @@ import {studio} from './studio.js?v=26'
 import { items, petArt, actor, defaultLook, thumbnail, palettes, coinArt } from './figure.js?v=22'
 import { clef } from '../preview-v2/clef.js'
 import {talk} from './teacher.js?v=26'
-import {blankTutor,needsRetention,openTutor,today} from './tutor.js?v=26'
+import {blankTutor,needsRetention,openTutor,today} from './tutor.js?v=28'
 const $ = (s) => document.querySelector(s),
   main = $('main')
 
@@ -108,7 +108,7 @@ function mark(type='error',detail='',speech) {
   report.event(type,detail,speech)
   if(type==='error'){
     misses++
-    if(misses===2)wait(400,guideMisses)
+    if(misses===2){const row=report.current;wait(400,()=>{if(row&&report.current===row)guideMisses()})}
   }
   if(progress[idx].help)return save()
   progress[idx].help = true
@@ -116,7 +116,7 @@ function mark(type='error',detail='',speech) {
 }
 function guideMisses(){
   talk('react_two_misses')
-  if(idx===0&&(tutor.step<3||needsRetention(tutor)))return startTutor()
+
   const line='בּוֹאִי נִפְתֹּר אֶת זֶה יַחַד, צַעַד אַחֲרֵי צַעַד.'
   if(screen==='waves'){
     $('iframe')?.contentWindow?.zoeGuide?.(line)
@@ -134,7 +134,7 @@ function finish() {
   report.event('done')
   const track=progress[idx]
   const assisted=track.help
-  if(!assisted)track.stage=Math.min(9,track.stage+1)
+  if(idx!==0&&!assisted)track.stage=Math.min(9,track.stage+1)
   track.help=false
   track.count++
   const oldLap=lap
@@ -398,7 +398,7 @@ document.onkeydown = (e) => {
   if (e.key === 'Escape' && screen==='rooms' && keys(e.key))return
   if (e.key === 'Escape') return leave()
   if ((e.repeat && !(['rooms','valley'].includes(screen) && e.key.startsWith('Arrow'))) || locked) return
-  if (screen === 'waves' && (e.key.startsWith('Arrow') || e.key === 'Enter')) {
+  if (screen === 'waves' && (e.key.startsWith('Arrow') || e.key === 'Enter' || e.key==='Backspace' || /^[0-9]$/.test(e.key))) {
     e.preventDefault()
     const child = $('iframe').contentWindow
     if (child.steer) child.steer(e.key)
@@ -437,8 +437,9 @@ function startTutor(){
     tutorOpen=false
     map()
   })
+  if(!session)return
   handler=session.click
-  keys=session.key
+  keys=session.key.bind(session)
 }
 function maybeTutor(){
   const params=new URLSearchParams(location.search)
@@ -447,7 +448,7 @@ function maybeTutor(){
     tutor.learnedOn=tutor.learnedOn&&tutor.learnedOn<today()?tutor.learnedOn:'2000-01-01'
     tutor.retention=null
   }
-  if(params.get('tutor')==='1'||needsRetention(tutor))return startTutor()
+  if(params.get('tutor')==='1'||params.get('retention')==='1')return startTutor()
 }
 function openWorld(i) {
   idx = i
@@ -458,8 +459,8 @@ function openWorld(i) {
   cycle=Math.floor(progress[i].count/10)
   variation = cycle ? (cycle*7+level*3)%97 : (progress[i].count - level) % 10
   if (!i) {
-    if(tutor.step<3||needsRetention(tutor))return startTutor()
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=27"></iframe>')
+
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=28"></iframe>')
     queue = []
     $('iframe').focus()
     return
@@ -469,11 +470,34 @@ function openWorld(i) {
 window.zoeWave = (n, a) => {
   if (screen === 'waves') {
     if (a&&!progress[idx].help) progress[idx].help=true
+    const lesson=report.current?.practice
+    if(lesson){
+      if(!lesson.solo)progress[0].help=true
+      const passed=lesson.hit&&!a&&!progress[0].help
+      const hits=lesson.hits+Number(passed)
+      const up=hits>=2
+      progress[0].basics={
+        skill:Math.min(7,lesson.skill+Number(up)),
+        hits:up?0:hits,
+        guided:up||(!passed&&lesson.solo),
+        turn:lesson.turn+1
+      }
+    }
     return finish()
   }
 }
-window.zoeStart=(a,b)=>{if(screen==='waves')report.begin(0,progress[0].count,a+' − '+b,progress[0].help)}
-window.zoeAssist = (type,speech) => {if(screen==='waves') mark(type,'',speech)}
+window.zoePractice=()=>progress[0].basics
+window.zoeLessonVoice=k=>{if(screen==='waves')talk(k)}
+window.zoeStart=(a,b,practice)=>{
+ if(screen!=='waves')return
+ misses=0
+ report.begin(0,progress[0].count,a+' − '+b,progress[0].help)
+ if(practice)report.current.practice=practice
+}
+window.zoeAim=(result)=>{
+ if(screen==='waves'&&report.current)report.current.aim ||= result
+}
+window.zoeAssist = (type,speech,detail) => {if(screen==='waves') mark(type,detail,speech)}
 window.zoeCoach = (kind) => {
   if(screen!=='waves'&&screen!=='activity')return
   if(kind==='count_ones')talk('react_count_ones')
@@ -483,7 +507,8 @@ window.zoeCoach = (kind) => {
 window.zoeTrail=(path,long)=>{
  if(screen!=='waves'||!report.current)return
  report.current.long=long
- report.current.log=['⁦'+path.slice(0,30).join(' → ')+(path.length>30?' …':'')+'⁩']
+ if(report.current.aim==='hit')return
+ report.current.log.push('⁦'+path.slice(0,30).join(' → ')+(path.length>30?' …':'')+'⁩')
 }
 window.zoeStage = () => progress[0].stage
 window.zoeCount = () => progress[0].count
@@ -1236,6 +1261,7 @@ else {
   map()
   maybeTutor()
   if(params.get('parents')==='1'&&checkpoint.allowReport)window.dispatchEvent(new Event('parents'))
+  if(params.get('test')==='1'&&params.get('lesson')==='1')openWorld(0)
   if(trial)handler('rooms')
   if(params.get('valley')==='1')challenge()
 }
