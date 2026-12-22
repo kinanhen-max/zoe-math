@@ -49,6 +49,13 @@ export function track(saved,save,summary){
   const {earned,clean:base,counts,tutor}=summary()
   el(box,'p',counts.reduce((a,b)=>a+b,0)+' משימות במסלול · '+base+' מתוך '+earned+' השלמות במונה העצמאי של המשחק')
   el(box,'small','המונה הישן כולל תנאי יעילות בגלים. הפירוט מתחיל מהעדכון ובו עד 70 משימות אחרונות. זמן נמדד כשהלשונית גלויה.')
+  if(tutor?.rainbow){
+   const r=tutor.rainbow
+   el(box,'p','גשר הקשת · דרגה '+(r.level+1)+' מתוך 8 · '+r.solo+' מתוך '+r.n+' פתרונות עצמאיים בסך הכול')
+   const info=el(box,'details','')
+   el(info,'summary','עד 30 התרגילים האחרונים עם חד הקרן')
+   for(const a of [...(r.history||[])].reverse())el(info,'div','⁦'+a.q+'⁩ · '+(a.unfinished?'עברנו לצעד קל יותר':a.independent?'לבד':'בהדרכה')+(a.review?' · חזרה':''))
+  }
   if(tutor?.step){
    const line=tutor.retention
     ?('בדיקת זכירה בחיסור בעיגול: '+(tutor.retention.ok?'הצליחה לבד':'עדיין צריכה חיזוק')+' · '+tutor.retention.date)

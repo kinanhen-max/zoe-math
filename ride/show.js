@@ -1,4 +1,5 @@
-import {track} from './parents.js?v=28'
+import {rainbow} from './rainbow.js?v=30'
+import {track} from './parents.js?v=30'
 import {valley} from './valley.js?v=26'
 import {rooms, entrance} from './rooms.js?v=23'
 import {storage} from './save.js?v=26'
@@ -252,6 +253,7 @@ function map() {
         : first
   $('footer').insertAdjacentHTML('afterbegin',entrance)
   $('#outing').insertAdjacentHTML('afterend','<button id="gateLink" data-k="valley">'+thumbnail(23,gear)+'עֵמֶק חַדֵּי־הַקֶּרֶן</button>')
+  $('#gateLink').insertAdjacentHTML('afterend','<button id="learnNow" data-k="learn">'+thumbnail(23,gear)+'רוֹצָה לִלְמֹד אִתִּי?</button>')
   const host = $('.host')
   $('#islands').append(host)
   function select(i, speak = true) {
@@ -276,6 +278,7 @@ function map() {
   }
   let finaleReady = first === -1
   handler = (k) => {
+    if(k==='learn')return learnTogether()
     if(k==='valley')return challenge()
     if(k==='rooms'){
       view('rooms','')
@@ -298,7 +301,7 @@ function map() {
     wait(320, () => openWorld(n))
   }
   keys = (k) => {
-    if (k === 'Enter' && !document.activeElement.matches('#closet,#outing,#gateLink,#back')) {
+    if (k === 'Enter' && !document.activeElement.matches('#closet,#outing,#gateLink,#learnNow,#back')) {
       handler('next')
       return true
     }
@@ -429,6 +432,17 @@ document.onkeydown = (e) => {
     dir = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1
   choices[i < 0 ? 0 : (i + dir + choices.length) % choices.length].focus()
   e.preventDefault()
+}
+function learnTogether(){
+  report.leave()
+  view('rainbow','')
+  tutor.rainbow??={n:0,level:2,miss:0,wins:0,solo:0,set:0,guide:true}
+  const game=rainbow(main,gear,tutor.rainbow,prize=>{
+    if(prize){stars++;wallet()}
+    save()
+  })
+  handler=game.click
+  keys=game.key
 }
 function startTutor(){
   tutorOpen=true
@@ -1261,7 +1275,7 @@ else {
   map()
   maybeTutor()
   if(params.get('parents')==='1'&&checkpoint.allowReport)window.dispatchEvent(new Event('parents'))
-  if(params.get('test')==='1'&&params.get('lesson')==='1')openWorld(0)
+  if(params.get('test')==='1'&&params.get('lesson')==='1')learnTogether()
   if(trial)handler('rooms')
   if(params.get('valley')==='1')challenge()
 }
