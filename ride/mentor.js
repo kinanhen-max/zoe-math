@@ -23,9 +23,10 @@ export function classroom(field,play){
  function cue(text,label,fn){
    line.textContent=text
    action.textContent=label
+   action.dir=/[א-ת]/.test(label)?'rtl':'ltr'
    advance=fn
    action.onclick=fn
-   table.onclick=e=>{if(e.target.closest('.pick'))fn()}
+   table.onclick=e=>{const part=e.target.closest('.pick');if(part)fn(part)}
  }
  function start(x,y,index,launch,hint){
    room.hidden=false
@@ -58,11 +59,11 @@ export function classroom(field,play){
         groups===tens&&fix>0?'בִּמְקוֹם '+y+' נוֹרִיד '+(tens*10)+' וְנַחְזִיר '+fix+'. נַתְחִיל בְּ־10.':
         groups===tens?'נְפָרֵק אֶת '+y+' לְ־'+(tens*10)+' וְעוֹד '+units+'. קְחִי עֲשָׂרָה.':
         'נִשְׁאֲרוּ '+remaining+'. קְחִי עוֹד עֲשָׂרָה.'
-       cue(text,'− 10',()=>{remaining-=10;groups--;move()})
+       cue(text,'− 10',target=>{remaining-=10;groups--;move(target)})
      }else if(units){
-       const text=fix>0?'הוֹרַדְנוּ יוֹתֵר מִדַּי. הַחֲזִירִי אַחַת.':'נִשְׁאַר לְהוֹרִיד '+units+'. קְחִי אַחַת.'
+       const text=fix>0?'הוֹרַדְנוּ '+(tens*10)+' בִּמְקוֹם '+y+'. הַחֲזִירִי יְחִידָה אַחַת.':'נִשְׁאַר לְהוֹרִיד '+units+'. קְחִי אַחַת.'
        title(remaining+(fix>0?' + ':' − ')+units)
-       cue(text,fix>0?'+ 1':'− 1',()=>{remaining+=Math.sign(fix);units--;move()})
+       cue(text,fix>0?'+ 1':'− 1',target=>{remaining+=Math.sign(fix);units--;move(target)})
      }else{
        title(x+' − '+y+' = '+remaining)
        animal.gallop()
@@ -71,16 +72,31 @@ export function classroom(field,play){
           'לַגַּל ←',()=>{room.hidden=true;field.classList.remove('learning');done()})
      }
    }
-   function move(){
+   function move(target){
+     const selected=target?.nodeType?target:table.querySelector('.pick')
+     if(selected && selected.getBoundingClientRect && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+       const rect=selected.getBoundingClientRect()
+       const fly=selected.cloneNode(true)
+       fly.className='offering'
+       const measure=getComputedStyle(selected.querySelector('i')).width
+       fly.style.cssText='left:'+rect.x+'px;top:'+rect.y+'px;width:'+rect.width+'px;height:'+rect.height+'px;--size:'+measure
+       fly.disabled=true
+       room.append(fly)
+       const right=innerWidth*.82-rect.x-rect.width/2
+       const receive=selected.classList.contains('return')
+       const path=[{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+right*.55+'px,-12vh) scale(.82) rotate(12deg)',opacity:1},{transform:'translate('+right+'px,0) scale(.13)',opacity:0}]
+       fly.animate(receive?path.reverse():path,{duration:590,easing:'ease-in-out'}).onfinish=()=>fly.remove()
+       animal.gallop()
+     }
      play('spray')
      table.animate?.([{transform:'scale(.96)'},{transform:'scale(1)'}],{duration:240})
      prompt()
    }
    step=0
-   if(y!==10 || x>=20)return prompt()
+   if(index!==0||y!==10 || x>=20)return prompt()
    function count(){
      title(step===0?'5':'5 + 5')
-     table.innerHTML='<div class="pair">'+[0,1].map(i=>'<button '+(i===step?'class="pick"':'disabled')+'>'+row(5)+'</button>').join('')+'</div>'
+     table.innerHTML='<div class="pair">'+[0,1].map(i=>'<button '+(i===step?'class="pick"':'disabled')+' aria-label="חָמֵשׁ">'+row(5)+'</button>').join('')+'</div>'
      table.querySelectorAll('.pick i').forEach((gem,i)=>gem.animate?.([{transform:'translateY(0)'},{transform:'translateY(-9px)',filter:'brightness(1.6)'},{transform:'translateY(0)'}],{duration:420,delay:i*310}))
      cue(step?'עוֹד חָמֵשׁ. כַּמָּה יֵשׁ בִּשְׁתֵּי הַשּׁוּרוֹת יַחַד?':'זוֹאִי, סִפְרִי אִתִּי. גְּעִי בַּשּׁוּרָה שֶׁל חָמֵשׁ.',
        step?'5 + 5':'5',()=>{play('spray');if(++step===2){

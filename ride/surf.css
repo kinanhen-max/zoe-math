@@ -633,3 +633,10 @@ body {
 #cove .repeat{left:12%;color:white;background:#25205d;box-shadow:0 5px #18134c;padding:12px 22px;font-size:20px}
 @media(max-width:760px){#cove .table{inset:32% 3% 34%;--size:6vw}#cove .speech{width:95%;top:2%}#cove .mentor{bottom:5%;right:0}#ocean.learning #boat{bottom:7%}#cove .repeat{bottom:1%;padding:3px 6px;font-size:15px}#cove .sail{padding:10px 17px}#cove .bars:has(>:nth-child(2)){--size:3.5vw}#cove .loose button{min-width:30px;min-height:30px}}
 #rail.predict b{visibility:hidden}
+#cove .repeat{left:5%;top:5%;bottom:auto;transform:none}
+#cove .sail[dir=rtl]{direction:rtl}
+#cove .offering{position:absolute;pointer-events:none;z-index:2;background:none;border:none;display:grid;grid-auto-flow:row;grid-template-columns:repeat(5,auto);place-content:center;gap:2px;padding:0;filter:drop-shadow(0 0 14px #fff49c)}
+#cove .table b{background:linear-gradient(145deg,#76eefb,#478aff);border-radius:12px;padding:10px;color:#112850;box-shadow:0 4px #3868b3}
+#cove .speech div{background:#191948ad;border-radius:26px;padding:9px 18px;width:fit-content;margin:0 auto;position:relative;border:1px solid #dad7ff44}
+#cove .speech div:after{content:'';position:absolute;right:14%;top:100%;border-top:16px solid #191948ad;border-left:20px solid transparent}
+@media(max-width:760px){#cove .repeat{top:1%;left:2%}#cove .speech div{font-size:17px;padding:6px 12px}#cove .table .loose{--size:4.5vw}}

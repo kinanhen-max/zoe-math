@@ -172,8 +172,8 @@ function wallet() {
     petArt(gear.pet)+'<span>★ ' +
     stars +
     '</span><span>' +
-    pts +
-    ' נְקֻדּוֹת</span><span><img src="../preview-v2/art/obj-coin-hud.webp" alt="מַטְבְּעוֹת">' +
+    (pts===1?'נְקֻדָּה אַחַת':pts+' נְקֻדּוֹת') +
+    '</span><span><img src="../preview-v2/art/obj-coin-hud.webp" alt="מַטְבְּעוֹת">' +
     coins +
     '</span>'
 }
@@ -460,7 +460,7 @@ function openWorld(i) {
   variation = cycle ? (cycle*7+level*3)%97 : (progress[i].count - level) % 10
   if (!i) {
 
-    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=28"></iframe>')
+    view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=29"></iframe>')
     queue = []
     $('iframe').focus()
     return

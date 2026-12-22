@@ -1,4 +1,4 @@
-import {classroom} from './mentor.js?v=28'
+import {classroom} from './mentor.js?v=29'
 import {actor,defaultLook,petArt} from './figure.js?v=22'
 import {studio} from './studio.js?v=26'
 // The water is a number line. The board moves in whole tens or single units.
@@ -68,7 +68,7 @@ function ocean({ play, water }) {
       : 'בִּמְקוֹם '+distance+' נוֹרִיד '+tens+'. אַחַר כָּךְ נַחְזִיר '+(tens-distance)+'.'
   }
   function showAim(){
-    $('#gate').hidden=true
+    $('#gate').hidden=false
     $('#rail').classList.add('predict')
     $('#task').textContent=start+' − '+distance+' = '+(digits||'?')
     label('אֵיפֹה תִּנְחֲתִי? הַקִּישִׁי מִסְפָּר וְלַחֲצִי עַל ✓.')
@@ -130,6 +130,7 @@ function ocean({ play, water }) {
     left = start - Math.ceil(distance / 10) * 10
     right = start
     field.dataset.win = 'no'
+    $('#task').title=''
     $('#task').textContent = start + ' − ' + distance
     $('#gate').style.left = pct(goal) + '%'
     $('#gate').hidden = false
