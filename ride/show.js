@@ -641,7 +641,9 @@ function predict(container,question,answer,steps,onSuccess){
 }
 function skate() {
   const base = cycle?430+Math.min(5,cycle)*150+level*31+(variation*17)%97:[12, 15, 23, 50, 53, 96, 105, 195, 275, 365][level] + variation,
-    step = cycle?[35,-28,45,-37,55,-49,65,-58,75,-69][level]+Math.sign(1-2*(level%2))*Math.min(60,(cycle-1)*10):[2, 5, 10, -5, 10, -10, 20, 10, 25, -15][level]
+    step = cycle
+      ? (variation%2?1:-1)*(24+level*5+Math.min(60,(cycle-1)*10)+[0,7,-5,4,-7,9,-3,5,-9,2,8,-6,3][variation%13])
+      : [2, 5, 10, -5, 10, -10, 20, 10, 25, -15][level] + (variation%2 ? (level%2?-1:1) : 0)
   let p = 0
   const nums = range(6).map((i) => base + i * step)
   const choices = range(3).map(
@@ -683,7 +685,7 @@ function skate() {
           const diff=Math.abs(step),tens=Math.floor(diff/10)*10,op=step>0?'+':'−'
           return predict('#spares','אֵיזֶה מִסְפָּר יָבוֹא אַחֲרֵי '+nums[p]+'?',nums[p+1],
             ['מַה הַהֶפְרֵשׁ בֵּין '+nums[p-1]+' לְ־'+nums[p]+'? חַזְרִי עַל אוֹתָהּ קְפִיצָה.',
-             'עֲשָׂרוֹת וְאָז יְחִידוֹת: ⁦'+nums[p]+' '+op+' '+tens+' '+op+' '+diff%10+'⁩'],
+             'עֲשָׂרוֹת וְאָז יְחִידוֹת: ⁦'+nums[p]+' '+op+' '+tens+(diff%10?' '+op+' '+diff%10:'')+'⁩'],
              ()=>{ $('[data-k=r'+(p+1)+']').textContent=nums[p+1];roll() })
         }
         say('הַחְלִיקִי לָרַמְפָּה הַמַּתְאִימָה.')
@@ -818,7 +820,7 @@ function pets() {
 }
 function market() {
   const trays = cycle?4+Math.floor(variation/4)%2:[2, 2, 3, 3, 4, 3, 4, 4, 5, 5][level],
-    qty = cycle?6+variation%4:[2, 3, 3, 4, 4, 5, 6, 7, 7, 9][level],
+    qty = cycle?6+variation%4:[2, 3, 3, 4, 4, 5, 6, 7, 7, 9][level]+variation%2,
     price = cycle?100*Math.min(8,cycle+2)+level*10+1+variation%8:[7, 12, 14, 23, 26, 34, 42, 57, 67, 78][level] - (variation % 5),
     cash = cycle?price+32+level*3+variation%9:[10, 20, 20, 30, 30, 50, 50, 80, 100, 100][level]
   let packs = 0,
@@ -904,9 +906,9 @@ function market() {
 }
 function gym() {
   const width=cycle?3+variation%4:0, height=2+Math.floor(cycle?variation/4:level/2)%2
-  const length = cycle?2*(width+height):[4, 6, 8, 8, 10, 12, 12, 14, 16, 18][level],
+  const length = cycle?2*(width+height):4+4*Math.floor(level/3)+2*((level+variation)%2),
     origin = [0, 6, 21, 27][
-      (variation + (level === 3 || level === 6 ? 1 : 0)) % 4
+      (variation + level) % 4
     ]
   let path = [origin]
   report.begin(idx,progress[idx].count,cycle?width+' × '+height:'מסלול של '+length+' צעדים',progress[idx].help)
@@ -1126,7 +1128,7 @@ function piano() {
     available = [0, 2, 4, 5, 7, 9, 11].filter((n) => n + delta <= 12)
   const from =
       available[
-        (cycle?Math.floor(variation/6):Math.max(0,available.indexOf(pairs[level][0])) + variation) % available.length
+        (cycle?Math.floor(variation/6)+variation:level + variation) % available.length
       ],
     to = from + delta
   let first = false
