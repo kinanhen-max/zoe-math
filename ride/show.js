@@ -132,6 +132,9 @@ function coachWin(assisted){
   smart=false
 }
 function finish() {
+  if(idx===2&&report.current?.w===2){
+    progress[2].recentPet=[...petHistory(),report.current.q].slice(-12)
+  }
   report.event('done')
   const track=progress[idx]
   const assisted=track.help
@@ -471,7 +474,8 @@ function openWorld(i) {
   // Mastery stays on stage. Lap position only changes the story count.
   level = progress[i].stage
   cycle=Math.floor(progress[i].count/10)
-  variation = cycle ? (cycle*7+level*3)%97 : (progress[i].count - level) % 10
+  // Difficulty can stay fixed, but the exercise cursor advances on every win.
+  variation = cycle ? progress[i].count : (progress[i].count - level) % 10
   if (!i) {
 
     view('waves', '<iframe title="מֵרוֹץ הַגַּלִּים" src="waves.html?v=29"></iframe>')
@@ -636,7 +640,7 @@ function predict(container,question,answer,steps,onSuccess){
   }
 }
 function skate() {
-  const base = cycle?430+Math.min(5,cycle)*150+level*31+variation:[12, 15, 23, 50, 53, 96, 105, 195, 275, 365][level] + variation,
+  const base = cycle?430+Math.min(5,cycle)*150+level*31+(variation*17)%97:[12, 15, 23, 50, 53, 96, 105, 195, 275, 365][level] + variation,
     step = cycle?[35,-28,45,-37,55,-49,65,-58,75,-69][level]+Math.sign(1-2*(level%2))*Math.min(60,(cycle-1)*10):[2, 5, 10, -5, 10, -10, 20, 10, 25, -15][level]
   let p = 0
   const nums = range(6).map((i) => base + i * step)
@@ -712,10 +716,34 @@ function skate() {
     }
   }
 }
+function petHistory(){
+  // Include pre-upgrade wins. Never move the cursor for an unfinished attempt.
+  return progress[2].recentPet ?? report.rows.filter(r=>r.w===2&&r.done).slice(-12).map(r=>r.q)
+}
+function sharingTask(turn,stage,recent){
+  const lap=Math.floor(turn/10)
+  const base=lap?16+stage+Math.min(20,lap*2):[2,3,3,4,4,4,6,6,7,8][stage]
+  const first=lap?4+(turn+Math.floor(turn/3))%3:[2,2,3,3,4,5,4,5,6,6][stage]
+  const sizes=lap?[4,5,6]:[2,3,4,5,6]
+  const choices=[]
+  for(let i=0;i<sizes.length;i++){
+    const count=sizes[(sizes.indexOf(first)+i)%sizes.length]
+    const spread=lap?11:4
+    for(let j=0;j<spread;j++){
+      const each=lap?base-5+(turn*7+lap*3+j)%spread:base+((turn-stage+j)%spread)
+      const total=each*count
+      if(recent.includes(total+' ÷ '+count))continue
+      choices.push({count,each,total})
+    }
+  }
+  const prior=recent.map(q=>q.split(' ÷ ').map(Number))
+  // Change both the share and the number of bowls, even after a hint.
+  return choices.find(c=>c.count!==prior.at(-1)?.[1]&&
+    !prior.slice(-3).some(([n,d])=>n===c.total||n/d===c.each)) ??
+    choices.find(c=>c.each!==prior.at(-1)?.[0]/prior.at(-1)?.[1]) ?? choices[0]
+}
 function pets() {
-  const count = cycle?4+(cycle+level)%3:[2, 2, 3, 3, 4, 5, 4, 5, 6, 6][level],
-    each = cycle?16+level+Math.min(20,cycle*2)+variation%3:[2, 3, 3, 4, 4, 4, 6, 6, 7, 8][level] + (variation % 3),
-    total = each * count
+  const {count,each,total}=sharingTask(progress[2].count,level,petHistory())
   let portions = range(count).map(() => 0),
     remaining = total
   report.begin(idx,progress[idx].count,total+' ÷ '+count,progress[idx].help)
@@ -745,6 +773,7 @@ function pets() {
   if(cycle){
     const group=Math.floor((each-1)/10)*10
     report.topic='large'
+    $('#treats').insertAdjacentHTML('beforeend','<span dir="ltr" style="margin-inline-start:0.65em;border-inline-start:1px solid #fff5;padding-inline-start:.65em">'+total+' ÷ '+count+'</span>')
     return predict('#game .actions','חַלְּקִי '+total+' חֲטִיפִים בֵּין '+count+' גּוּרִים. כַּמָּה לְכָל גּוּר?',each,
       ['חִשְׁבִי כַּמָּה יִשָּׁאֲרוּ אִם תִּתְּנִי '+group+' לְכָל גּוּר.',
       'חַלְּקִי אֶת הַשְּׁאָר: ⁦'+group+' + ('+(total-count*group)+' ÷ '+count+')⁩'],()=>{
@@ -788,7 +817,7 @@ function pets() {
   }
 }
 function market() {
-  const trays = cycle?4+level%2:[2, 2, 3, 3, 4, 3, 4, 4, 5, 5][level],
+  const trays = cycle?4+Math.floor(variation/4)%2:[2, 2, 3, 3, 4, 3, 4, 4, 5, 5][level],
     qty = cycle?6+variation%4:[2, 3, 3, 4, 4, 5, 6, 7, 7, 9][level],
     price = cycle?100*Math.min(8,cycle+2)+level*10+1+variation%8:[7, 12, 14, 23, 26, 34, 42, 57, 67, 78][level] - (variation % 5),
     cash = cycle?price+32+level*3+variation%9:[10, 20, 20, 30, 30, 50, 50, 80, 100, 100][level]
@@ -874,7 +903,7 @@ function market() {
   }
 }
 function gym() {
-  const width=cycle?3+((level+cycle)%4):0, height=2+Math.floor(level/2)%2
+  const width=cycle?3+variation%4:0, height=2+Math.floor(cycle?variation/4:level/2)%2
   const length = cycle?2*(width+height):[4, 6, 8, 8, 10, 12, 12, 14, 16, 18][level],
     origin = [0, 6, 21, 27][
       (variation + (level === 3 || level === 6 ? 1 : 0)) % 4
@@ -960,7 +989,7 @@ function gym() {
       360,
     )
     if(i===origin&&cycle){
-      const unit=7+(variation+cycle)%7
+      const unit=7+variation%7
       report.topic='perimeter'
       return predict('#game .actions','כָּל צַעַד הוּא '+unit+' מֶטְרִים. מָה הֶקֵּף הַמַּלְבֵּן בִּמְטָרִים?',length*unit,
         ['חַבְּרִי אֹרֶךְ וָרֹחַב וְהַכְפִּילִי בִּשְׁתַּיִם.',
@@ -998,7 +1027,7 @@ function perform(n) {
 }
 const arrows = ['←', '↑', '↓', '→']
 function dance() {
-  const pattern = cycle?range(4+level%5).map(j=>(variation+3*j+Math.floor(j/3)+cycle)%4):[
+  const pattern = cycle?range(4+level%5).map(j=>(variation+(j===1?Math.floor(variation/4):0)+3*j+Math.floor(j/3))%4):[
     [0, 3],
     [1, 2],
     [0, 1, 3],
@@ -1054,7 +1083,7 @@ function dance() {
     if (moves.length === pattern.length * 2) {
       routine = moves.slice()
       if(cycle){
-        const repeats=12+level+Math.min(8,cycle),n=pattern.length
+        const repeats=12+level+Math.min(8,cycle)+variation%10,n=pattern.length
         report.topic='repeats'
         return predict('#game .actions','בְּכָל סִבּוּב '+n+' צְעָדִים. כַּמָּה צְעָדִים בְּ־'+repeats+' סִבּוּבִים?',n*repeats,
           ['חַשְּׁבִי קֹדֶם כַּמָּה צְעָדִים יֵשׁ בְּ־10 סִבּוּבִים.',
@@ -1093,11 +1122,11 @@ function piano() {
     [5, 9],
     [0, 4],
   ]
-  const delta = cycle?5+(level+cycle)%6:pairs[level][1] - pairs[level][0],
+  const delta = cycle?5+variation%6:pairs[level][1] - pairs[level][0],
     available = [0, 2, 4, 5, 7, 9, 11].filter((n) => n + delta <= 12)
   const from =
       available[
-        (Math.max(0,available.indexOf(pairs[level][0])) + variation) % available.length
+        (cycle?Math.floor(variation/6):Math.max(0,available.indexOf(pairs[level][0])) + variation) % available.length
       ],
     to = from + delta
   let first = false
